@@ -1,0 +1,198 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Privacy Policy — Iguanodon Launcher</title>
+  <style>
+    :root {
+      color-scheme: light dark;
+      --bg: #ffffff;
+      --fg: #1b1f23;
+      --muted: #57606a;
+      --border: #d0d7de;
+      --surface: #f6f8fa;
+      --accent: #0969da;
+    }
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --bg: #0d1117;
+        --fg: #e6edf3;
+        --muted: #8b949e;
+        --border: #30363d;
+        --surface: #161b22;
+        --accent: #58a6ff;
+      }
+    }
+    body {
+      margin: 0;
+      padding: 2rem 1rem 4rem;
+      background: var(--bg);
+      color: var(--fg);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      line-height: 1.6;
+    }
+    main {
+      max-width: 820px;
+      margin: 0 auto;
+    }
+    h1, h2 {
+      line-height: 1.25;
+      margin-top: 2rem;
+    }
+    h1 {
+      margin-top: 0;
+      border-bottom: 1px solid var(--border);
+      padding-bottom: 0.5rem;
+    }
+    .meta {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 1rem 1.25rem;
+      margin: 1rem 0 2rem;
+      font-size: 0.95rem;
+    }
+    .meta p {
+      margin: 0.25rem 0;
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      margin: 1rem 0;
+    }
+    th, td {
+      border: 1px solid var(--border);
+      padding: 0.65rem 0.75rem;
+      text-align: left;
+      vertical-align: top;
+    }
+    th {
+      background: var(--surface);
+    }
+    code {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 0.9em;
+      background: var(--surface);
+      padding: 0.15rem 0.35rem;
+      border-radius: 4px;
+    }
+    a {
+      color: var(--accent);
+    }
+    .muted {
+      color: var(--muted);
+    }
+  </style>
+</head>
+<body>
+  <main>
+    <h1>Privacy Policy for Iguanodon Launcher</h1>
+
+    <div class="meta">
+      <p><strong>Effective Date:</strong> December 15, 2026</p>
+      <p><strong>App Name:</strong> Iguanodon Launcher (<code>dev.hadrosaur.iguanodonlauncher</code>)</p>
+      <p><strong>Developer:</strong> Emilie Roberts</p>
+      <p><strong>Source &amp; Support:</strong> <a href="https://github.com/emilieroberts/IguanodonLauncher">https://github.com/emilieroberts/IguanodonLauncher</a></p>
+    </div>
+
+    <h2>1. Overview — Zero Data Collection</h2>
+    <p>
+      <strong>Iguanodon Launcher</strong> is an open-source, offline-only Android home screen launcher.
+      We respect your privacy completely: <strong>the app collects, transmits, sells, and shares absolutely no personal or non-personal data.</strong>
+    </p>
+    <p>
+      Iguanodon Launcher does <strong>not</strong> declare the <code>android.permission.INTERNET</code> permission in its
+      Android manifest (<code>AndroidManifest.xml</code>), which means the application has no network access and is
+      technically incapable of sending data to the developer or any third party.
+    </p>
+
+    <h2>2. Information We Do Not Collect</h2>
+    <p>Iguanodon Launcher does <strong>not</strong> collect, access for tracking, or transmit:</p>
+    <ul>
+      <li>Personal identifiers (name, email address, phone number, account IDs)</li>
+      <li>Device or advertising identifiers (Google Advertising ID, IMEI, hardware serials)</li>
+      <li>Location data (GPS, IP-based location, Wi-Fi/cell metadata)</li>
+      <li>Usage analytics, telemetry, behavioral tracking, or crash reports</li>
+      <li>Installed app lists, notification contents, or home screen layouts off-device</li>
+    </ul>
+
+    <h2>3. Permissions and On-Device Data Processing</h2>
+    <p>All permissions requested by Iguanodon Launcher are used <strong>exclusively on your device</strong> to provide core launcher functionality:</p>
+    <table>
+      <thead>
+        <tr>
+          <th>Permission / Service</th>
+          <th>Purpose &amp; Privacy Guarantee</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td><strong>Installed Apps</strong><br /><code>QUERY_ALL_PACKAGES</code></td>
+          <td>Required by Android 11+ home launchers to list installed applications in your App Drawer, place shortcuts on your Home Screen, bind App Widgets, and discover installed third-party Icon Packs. This list is processed strictly in memory and local workspace configuration on your device and is never transmitted anywhere.</td>
+        </tr>
+        <tr>
+          <td><strong>Notification Access</strong> <em>(Optional)</em><br /><code>BIND_NOTIFICATION_LISTENER_SERVICE</code></td>
+          <td>Disabled by default and used only if you explicitly grant Notification Access in Android Settings to show unread notification dots or numeric badges on app icons and folders. The launcher reads only active notification counts per package name in volatile memory and <strong>never</strong> reads, stores, logs, or transmits notification titles, message content, or sender information.</td>
+        </tr>
+        <tr>
+          <td><strong>Expand Status Bar</strong><br /><code>EXPAND_STATUS_BAR</code></td>
+          <td>Enables the optional swipe-down gesture on the Home Screen to open Android's Notification Shade and Quick Settings.</td>
+        </tr>
+        <tr>
+          <td><strong>Request Delete Packages</strong><br /><code>REQUEST_DELETE_PACKAGES</code></td>
+          <td>Opens the standard Android system confirmation dialog when you choose to uninstall an app from its long-press menu.</td>
+        </tr>
+        <tr>
+          <td><strong>Wallpaper</strong><br /><code>SET_WALLPAPER</code> / <code>SET_WALLPAPER_HINTS</code></td>
+          <td>Synchronizes desired dimensions and horizontal parallax scroll offsets with Android's system <code>WallpaperManager</code>.</td>
+        </tr>
+        <tr>
+          <td><strong>Vibrate</strong><br /><code>VIBRATE</code></td>
+          <td>Provides tactile haptic feedback during drag-and-drop, page snapping, and long-press interactions.</td>
+        </tr>
+      </tbody>
+    </table>
+
+    <h2>4. Local Storage and Backups</h2>
+    <ul>
+      <li><strong>App-Private Storage:</strong> Your Home Screen layout, folders, dock configuration, and visual preferences are stored locally in app-private storage (<code>launcher_workspace_v1.json</code>) solely so your setup persists across restarts.</li>
+      <li><strong>Manual JSON Backup &amp; Restore:</strong> If you choose to export or import a launcher backup file, the JSON file is written to or read from the location you select via Android's system file picker. The developer never receives a copy.</li>
+      <li><strong>Android System Auto Backup:</strong> The app permits standard Android OS backup (<code>android:allowBackup="true"</code>). If you have device backup enabled in your Android system settings, Android may back up your local app-private layout file to your personal Google Drive account under Google's own Terms of Service and Privacy Policy. The developer has no access to your backups.</li>
+    </ul>
+
+    <h2>5. Third-Party Services, Ads, and Analytics</h2>
+    <p>
+      Iguanodon Launcher contains <strong>no</strong> advertisements, <strong>no</strong> analytics frameworks,
+      <strong>no</strong> crash-reporting SDKs, and <strong>no</strong> third-party tracking libraries.
+    </p>
+
+    <h2>6. Children's Privacy</h2>
+    <p>
+      Because Iguanodon Launcher collects no data from any user, it does not knowingly collect personal information from
+      children under the age of 13 (or the applicable age of digital consent in your jurisdiction).
+    </p>
+
+    <h2>7. Data Deletion and Control</h2>
+    <p>Because all settings and layout files are stored locally on your device, you have full control over your data at all times. You can permanently delete all launcher data by:</p>
+    <ol>
+      <li>Clearing the app's storage in <strong>Android Settings &rarr; Apps &rarr; Iguanodon Launcher &rarr; Storage &rarr; Clear storage</strong>, or</li>
+      <li>Uninstalling Iguanodon Launcher from your device.</li>
+    </ol>
+
+    <h2>8. Changes to This Privacy Policy</h2>
+    <p>
+      If this Privacy Policy is ever updated (for example, to reflect new local features), the updated policy and a new
+      Effective Date will be published at this same URL.
+    </p>
+
+    <h2>9. Contact</h2>
+    <p>If you have any questions about this Privacy Policy or Iguanodon Launcher's privacy practices, you may submit an inquiry through:</p>
+    <ul>
+      <li><strong>Developer:</strong> Emilie Roberts</li>
+      <li><strong>GitHub Issues:</strong> <a href="https://github.com/emilieroberts/IguanodonLauncher/issues">https://github.com/emilieroberts/IguanodonLauncher/issues</a></li>
+      <li><strong>Google Play Store Listing:</strong> Use the developer contact details provided on the Iguanodon Launcher Google Play Store page.</li>
+    </ul>
+  </main>
+</body>
+</html>
