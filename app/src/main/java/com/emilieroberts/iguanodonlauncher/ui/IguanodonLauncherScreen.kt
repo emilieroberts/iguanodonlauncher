@@ -288,9 +288,15 @@ fun IguanodonLauncherRoot(
                 }
             }
 
-            // 2D. Global Non-Blocking Atmospheric Screen Shader (Raindrops, Fog, Rising Smoke, Candlelight, Monarchs)
+            // 2D. Global Non-Blocking Atmospheric Screen Shader (Raindrops, Fog, Rising Smoke, Candlelight).
+            // Note: `GlobalShaderMode.Monarchs` renders a dedicated per-page flock inside
+            // `MultiPageAnimatedHomeGrid` so each Home Screen keeps its own butterflies (paused
+            // off-screen and lazy-loaded < 2 screens away).
             // Rendered with `event_mask == 0` so 100% of taps, swipes, and drags pass straight through!
-            if (!isFullScreenOverlay && settings.globalShader != GlobalShaderMode.None) {
+            if (!isFullScreenOverlay &&
+                settings.globalShader != GlobalShaderMode.None &&
+                settings.globalShader != GlobalShaderMode.Monarchs
+            ) {
                 GlobalAtmosphericShaderLayer(
                     mode = settings.globalShader,
                     intensity = settings.globalShaderIntensity,
@@ -454,6 +460,11 @@ private fun MultiPageAnimatedHomeGrid(
     val contPage = controller.continuousHomePage
     val orderedPages = (0 until settings.pageCount.coerceAtLeast(1))
         .sortedByDescending { kotlin.math.abs(it.toFloat() - contPage) }
+    val monarchsEnabled = settings.globalShader == GlobalShaderMode.Monarchs
+    val monIntensity = settings.globalShaderIntensity.coerceIn(0.12f, 1.0f)
+    val monScale = settings.globalShaderScale.coerceIn(0.50f, 1.70f)
+    val monDensity = settings.globalShaderDensity.coerceIn(0.10f, 1.0f)
+    val monIrreg = settings.globalShaderIrregularity.coerceIn(0.0f, 1.0f)
 
     // Unclipped full-width Box so 3D perspective cube & 2D Wheel pages rotate cleanly edge-to-edge
     Box(
@@ -461,35 +472,61 @@ private fun MultiPageAnimatedHomeGrid(
     ) {
         for (pageIdx in orderedPages) {
             val delta = pageIdx.toFloat() - contPage
+            val absDelta = kotlin.math.abs(delta)
             val tx = computePageTransform(
                 effect = settings.screenTransition,
                 pageDelta = delta,
                 viewportWidthDp = pageW.value,
                 viewportHeightDp = pageH.value,
             )
-            if (!tx.isVisible) continue
+            // Pages < 2 screens away keep a zero-cost paused monarch clock resident while off-screen;
+            // pages >= 2 screens away are completely lazy-unmounted and evicted!
+            val keepPausedMonarchResident = monarchsEnabled && absDelta < 1.95f
+            if (!tx.isVisible && !keepPausedMonarchResident) continue
 
             key(pageIdx) {
-                val pageItems = controller.homeItems.filter { it.page == pageIdx }
-                val activeDrag = controller.activeDrag
-                val draggedSourceId = activeDrag?.payload?.sourceId
-                val pageIsCurrent = interactive && kotlin.math.abs(delta) < 0.35f && activeDrag == null
+                val pageFlockSeed = pageIdx + 1
+                if (!tx.isVisible) {
+                    // Off-screen neighbor (< 2 screens away): zero-alpha paused keeper node
+                    // (0 icons mounted, 0 CPU pose simulation, 0 GPU instances, clock frozen in place!)
+                    Box(
+                        modifier = Modifier
+                            .size(pageW, pageH)
+                            .graphicsTransform(alpha = 0f)
+                            .globalMonarchButterfliesShader(
+                                intensity = monIntensity,
+                                density = monDensity,
+                                variation = monIrreg,
+                                sizeScale = monScale,
+                                flockSeed = pageFlockSeed,
+                                paused = true,
+                            ),
+                    )
+                } else {
+                    val pageItems = controller.homeItems.filter { it.page == pageIdx }
+                    val activeDrag = controller.activeDrag
+                    val draggedSourceId = activeDrag?.payload?.sourceId
+                    val pageIsCurrent = interactive && absDelta < 0.35f && activeDrag == null
 
-                Column(
-                    modifier = Modifier
-                        .size(pageW, pageH)
-                        .padding(horizontal = gridLeftDp.dp)
-                        .graphicsTransform(
-                            offsetXDp = tx.offsetXDp,
-                            offsetYDp = tx.offsetYDp,
-                            scaleX = tx.scaleX,
-                            scaleY = tx.scaleY,
-                            alpha = tx.alpha,
-                            rotationYRad = tx.rotationYRad,
-                            rotationZRad = tx.rotationZRad,
-                        ),
-                    verticalArrangement = Arrangement.SpaceBetween,
-                ) {
+                    Box(
+                        modifier = Modifier
+                            .size(pageW, pageH)
+                            .graphicsTransform(
+                                offsetXDp = tx.offsetXDp,
+                                offsetYDp = tx.offsetYDp,
+                                scaleX = tx.scaleX,
+                                scaleY = tx.scaleY,
+                                alpha = tx.alpha,
+                                rotationYRad = tx.rotationYRad,
+                                rotationZRad = tx.rotationZRad,
+                            ),
+                    ) {
+                        Column(
+                            modifier = Modifier
+                                .size(pageW, pageH)
+                                .padding(horizontal = gridLeftDp.dp),
+                            verticalArrangement = Arrangement.SpaceBetween,
+                        ) {
                     Spacer(modifier = Modifier.height(6.dp))
 
                     // Freeform & Grid-Capable Desktop Canvas Box
@@ -646,6 +683,25 @@ private fun MultiPageAnimatedHomeGrid(
                                     }
                                 }
                             }
+                        }
+                    }
+                        }
+
+                        if (monarchsEnabled) {
+                            // Dedicated per-page Monarch Butterfly flock (non-interactive `event_mask == 0`):
+                            // moves, slides, and 3D-rotates with this Home Screen and perches only on this screen's icons!
+                            Box(
+                                modifier = Modifier
+                                    .size(pageW, pageH)
+                                    .globalMonarchButterfliesShader(
+                                        intensity = monIntensity,
+                                        density = monDensity,
+                                        variation = monIrreg,
+                                        sizeScale = monScale,
+                                        flockSeed = pageFlockSeed,
+                                        paused = false,
+                                    ),
+                            )
                         }
                     }
                 }

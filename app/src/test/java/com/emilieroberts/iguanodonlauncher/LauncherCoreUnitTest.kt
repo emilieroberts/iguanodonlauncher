@@ -2443,4 +2443,137 @@ class LauncherCoreUnitTest {
             session.close()
         }
     }
+
+    @Test
+    fun `per-screen monarch butterfly flocks stay on their screen pause offscreen and lazy evict 2 screens away`() {
+        if (!IguanodonNativeBridge.isNativeLoaded) return
+        val vw = 420
+        val vh = 880
+        val session = IguanodonSession(vw.toFloat(), vh.toFloat())
+        val host = IguanodonCompositionHost(session)
+        try {
+            var currentPage by mutableStateOf(0f)
+            val totalPages = 4
+
+            host.setContent {
+                MaterialExpressiveTheme(
+                    themeId = resolveIguanodonThemeId(LauncherSettings().themeIdName),
+                    darkTheme = true,
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .size(vw.dp, vh.dp)
+                            .background(Color(0xFF0A0E17)),
+                    ) {
+                        for (pageIdx in 0 until totalPages) {
+                            val delta = pageIdx.toFloat() - currentPage
+                            val absDelta = kotlin.math.abs(delta)
+                            val isVisible = absDelta < 0.995f
+                            val keepPaused = absDelta < 1.95f
+                            if (!isVisible && !keepPaused) continue
+
+                            androidx.compose.runtime.key(pageIdx) {
+                                if (!isVisible) {
+                                    Box(
+                                        modifier = Modifier
+                                            .size(vw.dp, vh.dp)
+                                            .graphicsTransform(alpha = 0f)
+                                            .globalMonarchButterfliesShader(
+                                                intensity = 0.95f,
+                                                density = 1.0f,
+                                                variation = 0.55f,
+                                                sizeScale = 1.15f,
+                                                flockSeed = pageIdx + 1,
+                                                paused = true,
+                                            ),
+                                    )
+                                } else {
+                                    Box(
+                                        modifier = Modifier
+                                            .size(vw.dp, vh.dp)
+                                            .graphicsTransform(offsetXDp = delta * vw.toFloat()),
+                                    ) {
+                                        Box(
+                                            modifier = Modifier
+                                                .size(vw.dp, vh.dp)
+                                                .globalMonarchButterfliesShader(
+                                                    intensity = 0.95f,
+                                                    density = 1.0f,
+                                                    variation = 0.55f,
+                                                    sizeScale = 1.15f,
+                                                    flockSeed = pageIdx + 1,
+                                                    paused = false,
+                                                ),
+                                        )
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+
+            fun render(dtSec: Float): ByteArray {
+                host.doFrame(16_000_000L)
+                val out = ByteArray(vw * vh * 4)
+                session.renderFrame(dtSec, out)
+                return out
+            }
+
+            fun pixelDiffCount(a: ByteArray, b: ByteArray): Int {
+                var diff = 0
+                // Exclude the 4 outer 8dp rounded corners where the underlying animated theme backdrop peeks through
+                for (py in 12 until (vh - 12)) {
+                    for (px in 12 until (vw - 12)) {
+                        val i = (py * vw + px) * 4
+                        if (a[i] != b[i] || a[i + 1] != b[i + 1] || a[i + 2] != b[i + 2]) {
+                            diff++
+                        }
+                    }
+                }
+                return diff
+            }
+
+            // 1. Advance Page 0 (flockSeed=1) by 3.2s and capture its rendered butterfly frame
+            currentPage = 0f
+            render(1.6f)
+            val page0BeforeSwipe = render(1.6f)
+
+            // 2. Switch to Page 1 (flockSeed=2): Page 1 must show a distinct set of butterflies,
+            //    while Page 0 (1 screen away) stays paused!
+            currentPage = 1f
+            val page1Initial = render(0f)
+            assertTrue(
+                "Page 1 must have its own distinct butterfly flock separate from Page 0",
+                pixelDiffCount(page0BeforeSwipe, page1Initial) > 600,
+            )
+
+            // Advance Page 1 for 4.5s while Page 0 is off-screen (1 screen away -> paused!)
+            render(2.25f)
+            render(2.25f)
+
+            // Return to Page 0 with dt=0f: Page 0's butterflies must be frozen at the exact state we left them!
+            currentPage = 0f
+            val page0ResumedFrom1ScreenAway = render(0f)
+            assertEquals(
+                "Page 0 butterflies must stay paused while 1 screen off-screen and resume identically",
+                0,
+                pixelDiffCount(page0BeforeSwipe, page0ResumedFrom1ScreenAway),
+            )
+
+            // 3. Swipe 2 screens away to Page 2 (`|0 - 2| == 2 >= 1.95f` -> Page 0 lazy-unmounts & evicts!),
+            //    then come back to Page 0: Page 0 lazy-reloads fresh at local t=0s (different from t=3.2s!).
+            currentPage = 2f
+            render(1.0f)
+            currentPage = 0f
+            val page0AfterTwoScreenEviction = render(0f)
+            assertTrue(
+                "Page 0 flock must lazy-evict once >= 2 screens away and lazy-reload fresh upon return",
+                pixelDiffCount(page0BeforeSwipe, page0AfterTwoScreenEviction) > 400,
+            )
+        } finally {
+            host.dispose()
+            session.close()
+        }
+    }
 }
