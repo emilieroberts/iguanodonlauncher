@@ -1,0 +1,30 @@
+# Gradle & Kotlin build outputs
+.gradle/
+.kotlin/
+build/
+app/build/
+captures/
+.cxx/
+
+# Local SDK & signing configuration
+local.properties
+*.keystore
+*.jks
+
+# Build artifacts
+*.apk
+*.aab
+*.ap_
+*.dex
+*.hprof
+
+# Android Studio / IntelliJ / OS
+*.iml
+.idea/
+.DS_Store
+Thumbs.db
+
+# Local scratch & personal device backups
+scratch/
+monarch/
+nova-home-layout.json
