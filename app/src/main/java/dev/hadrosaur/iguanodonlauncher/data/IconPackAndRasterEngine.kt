@@ -15,7 +15,7 @@
 //
 // SPDX-License-Identifier: GPL-3.0-or-later
 
-package com.emilieroberts.iguanodonlauncher.data
+package dev.hadrosaur.iguanodonlauncher.data
 
 import android.content.ComponentName
 import android.content.Context
@@ -31,8 +31,8 @@ import android.graphics.Paint
 import android.graphics.Shader
 import android.graphics.drawable.AdaptiveIconDrawable
 import android.graphics.drawable.Drawable
-import com.emilieroberts.iguanodonlauncher.model.InstalledIconPack
-import com.emilieroberts.iguanodonlauncher.model.RgbaIconBitmap
+import dev.hadrosaur.iguanodonlauncher.model.InstalledIconPack
+import dev.hadrosaur.iguanodonlauncher.model.RgbaIconBitmap
 import org.xmlpull.v1.XmlPullParser
 import java.io.File
 import java.util.concurrent.ConcurrentHashMap

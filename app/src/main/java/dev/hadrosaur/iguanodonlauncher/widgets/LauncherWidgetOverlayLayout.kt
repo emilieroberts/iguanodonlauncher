@@ -15,7 +15,7 @@
 //
 // SPDX-License-Identifier: GPL-3.0-or-later
 
-package com.emilieroberts.iguanodonlauncher.widgets
+package dev.hadrosaur.iguanodonlauncher.widgets
 
 import android.appwidget.AppWidgetHost
 import android.appwidget.AppWidgetHostView
@@ -35,15 +35,15 @@ import android.os.UserManager
 import android.view.MotionEvent
 import android.view.View
 import android.widget.FrameLayout
-import com.emilieroberts.iguanodonlauncher.model.HomeItem
-import com.emilieroberts.iguanodonlauncher.model.ScreenTransitionEffect
-import com.emilieroberts.iguanodonlauncher.model.WidgetResizeCorner
-import com.emilieroberts.iguanodonlauncher.model.computePageTransform
-import com.emilieroberts.iguanodonlauncher.model.projectCube3dPoint
-import com.emilieroberts.iguanodonlauncher.model.projectWheel2dPoint
-import com.emilieroberts.iguanodonlauncher.model.resolveHomeItemLocalBounds
-import com.emilieroberts.iguanodonlauncher.ui.ActiveDragSession
-import com.emilieroberts.iguanodonlauncher.ui.DragPayload
+import dev.hadrosaur.iguanodonlauncher.model.HomeItem
+import dev.hadrosaur.iguanodonlauncher.model.ScreenTransitionEffect
+import dev.hadrosaur.iguanodonlauncher.model.WidgetResizeCorner
+import dev.hadrosaur.iguanodonlauncher.model.computePageTransform
+import dev.hadrosaur.iguanodonlauncher.model.projectCube3dPoint
+import dev.hadrosaur.iguanodonlauncher.model.projectWheel2dPoint
+import dev.hadrosaur.iguanodonlauncher.model.resolveHomeItemLocalBounds
+import dev.hadrosaur.iguanodonlauncher.ui.ActiveDragSession
+import dev.hadrosaur.iguanodonlauncher.ui.DragPayload
 import kotlin.math.abs
 import kotlin.math.hypot
 import kotlin.math.roundToInt

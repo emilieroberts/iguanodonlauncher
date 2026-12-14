@@ -15,17 +15,17 @@
 //
 // SPDX-License-Identifier: GPL-3.0-or-later
 
-package com.emilieroberts.iguanodonlauncher.data
+package dev.hadrosaur.iguanodonlauncher.data
 
 import android.content.Context
-import com.emilieroberts.iguanodonlauncher.model.AppCategory
-import com.emilieroberts.iguanodonlauncher.model.AppEntry
-import com.emilieroberts.iguanodonlauncher.model.DockItem
-import com.emilieroberts.iguanodonlauncher.model.FolderCoverStyle
-import com.emilieroberts.iguanodonlauncher.model.FolderMember
-import com.emilieroberts.iguanodonlauncher.model.HomeItem
-import com.emilieroberts.iguanodonlauncher.model.LauncherBackupPayload
-import com.emilieroberts.iguanodonlauncher.model.LauncherSettings
+import dev.hadrosaur.iguanodonlauncher.model.AppCategory
+import dev.hadrosaur.iguanodonlauncher.model.AppEntry
+import dev.hadrosaur.iguanodonlauncher.model.DockItem
+import dev.hadrosaur.iguanodonlauncher.model.FolderCoverStyle
+import dev.hadrosaur.iguanodonlauncher.model.FolderMember
+import dev.hadrosaur.iguanodonlauncher.model.HomeItem
+import dev.hadrosaur.iguanodonlauncher.model.LauncherBackupPayload
+import dev.hadrosaur.iguanodonlauncher.model.LauncherSettings
 import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
 import java.io.File

@@ -15,7 +15,7 @@
 //
 // SPDX-License-Identifier: GPL-3.0-or-later
 
-package com.emilieroberts.iguanodonlauncher.badges
+package dev.hadrosaur.iguanodonlauncher.badges
 
 import android.app.Notification
 import android.content.ComponentName

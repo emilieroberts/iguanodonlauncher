@@ -10,7 +10,7 @@ export ANDROID_HOME="${ANDROID_HOME:-$HOME/Android/Sdk}"
 export PATH="${PATH}:${ANDROID_HOME}/platform-tools"
 
 echo "=================================================================="
-echo " 🦖 Iguanodon Launcher (com.emilieroberts.iguanodonlauncher v1)"
+echo " 🦖 Iguanodon Launcher (dev.hadrosaur.iguanodonlauncher v1)"
 echo "    Building SDK 37 Vulkan 1.3 APK & Deploying via ADB"
 echo "=================================================================="
 
@@ -29,5 +29,5 @@ fi
 MODEL="$(adb -s "${SERIAL}" shell getprop ro.product.model | tr -d '\r')"
 echo "[*] Installing onto ${MODEL} (${SERIAL})..."
 adb -s "${SERIAL}" install -r -t "${APK_PATH}"
-adb -s "${SERIAL}" shell am start -n com.emilieroberts.iguanodonlauncher/.IguanodonLauncherActivity
+adb -s "${SERIAL}" shell am start -n dev.hadrosaur.iguanodonlauncher/.IguanodonLauncherActivity
 echo "[+] Launched Iguanodon Launcher on ${MODEL}!"

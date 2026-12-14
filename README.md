@@ -4,7 +4,7 @@
 [![Platform: Android 8.0+](https://img.shields.io/badge/Android-8.0%2B%20(SDK%2026--37)-3DDC84.svg)](https://developer.android.com)
 [![Renderer: Vulkan 1.3 SDF](https://img.shields.io/badge/Renderer-Vulkan%201.3%20SDF-AC162C.svg)](https://github.com/emilieroberts/iguanodon)
 
-A hardware-accelerated **Vulkan 1.3 SDF Android Home Launcher** (`com.emilieroberts.iguanodonlauncher`) built on [**Iguanodon**](https://github.com/emilieroberts/iguanodon) (`libiguanodon_ffi.so` + pure `androidx.compose.runtime` `:iguanodon-compose`), engineered for **120Hz LTPO OLED** devices (Android 17 / SDK 37, 16 KB ELF page alignment) and compatible with Android 8.0+ (`minSdk 26`).
+A hardware-accelerated **Vulkan 1.3 SDF Android Home Launcher** (`dev.hadrosaur.iguanodonlauncher`) built on [**Iguanodon**](https://github.com/emilieroberts/iguanodon) (`libiguanodon_ffi.so` + pure `androidx.compose.runtime` `:iguanodon-compose`), engineered for **120Hz LTPO OLED** devices (Android 17 / SDK 37, 16 KB ELF page alignment) and compatible with Android 8.0+ (`minSdk 26`).
 
 **100% offline & telemetry-free**: Iguanodon Launcher does not request `android.permission.INTERNET` and stores all workspace layouts and settings locally on your device.
 

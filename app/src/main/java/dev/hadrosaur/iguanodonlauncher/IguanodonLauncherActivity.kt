@@ -15,7 +15,7 @@
 //
 // SPDX-License-Identifier: GPL-3.0-or-later
 
-package com.emilieroberts.iguanodonlauncher
+package dev.hadrosaur.iguanodonlauncher
 
 import android.app.Activity
 import android.appwidget.AppWidgetManager
@@ -31,22 +31,22 @@ import androidx.activity.ComponentActivity
 import androidx.activity.OnBackPressedCallback
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.lifecycle.lifecycleScope
-import com.emilieroberts.iguanodonlauncher.badges.LauncherBadgeStore
-import com.emilieroberts.iguanodonlauncher.data.AppRepository
-import com.emilieroberts.iguanodonlauncher.data.IconPackAndRasterEngine
-import com.emilieroberts.iguanodonlauncher.data.LauncherStorage
-import com.emilieroberts.iguanodonlauncher.model.HomeItem
-import com.emilieroberts.iguanodonlauncher.model.LauncherSettings
-import com.emilieroberts.iguanodonlauncher.power.PowerExecutionProfile
-import com.emilieroberts.iguanodonlauncher.power.ScreenPowerLifecycleController
-import com.emilieroberts.iguanodonlauncher.ui.HomeSurfaceGestureRecognizer
-import com.emilieroberts.iguanodonlauncher.ui.IguanodonLauncherRoot
-import com.emilieroberts.iguanodonlauncher.ui.LauncherController
-import com.emilieroberts.iguanodonlauncher.ui.OverlayState
-import com.emilieroberts.iguanodonlauncher.ui.SystemLauncherBridge
-import com.emilieroberts.iguanodonlauncher.ui.WallpaperScrollSynchronizer
-import com.emilieroberts.iguanodonlauncher.widgets.LauncherWidgetOverlayLayout
-import com.emilieroberts.iguanodonlauncher.widgets.WidgetProviderCatalogItem
+import dev.hadrosaur.iguanodonlauncher.badges.LauncherBadgeStore
+import dev.hadrosaur.iguanodonlauncher.data.AppRepository
+import dev.hadrosaur.iguanodonlauncher.data.IconPackAndRasterEngine
+import dev.hadrosaur.iguanodonlauncher.data.LauncherStorage
+import dev.hadrosaur.iguanodonlauncher.model.HomeItem
+import dev.hadrosaur.iguanodonlauncher.model.LauncherSettings
+import dev.hadrosaur.iguanodonlauncher.power.PowerExecutionProfile
+import dev.hadrosaur.iguanodonlauncher.power.ScreenPowerLifecycleController
+import dev.hadrosaur.iguanodonlauncher.ui.HomeSurfaceGestureRecognizer
+import dev.hadrosaur.iguanodonlauncher.ui.IguanodonLauncherRoot
+import dev.hadrosaur.iguanodonlauncher.ui.LauncherController
+import dev.hadrosaur.iguanodonlauncher.ui.OverlayState
+import dev.hadrosaur.iguanodonlauncher.ui.SystemLauncherBridge
+import dev.hadrosaur.iguanodonlauncher.ui.WallpaperScrollSynchronizer
+import dev.hadrosaur.iguanodonlauncher.widgets.LauncherWidgetOverlayLayout
+import dev.hadrosaur.iguanodonlauncher.widgets.WidgetProviderCatalogItem
 import iguanodon.compose.IguanodonFrameRateLimit
 import iguanodon.compose.IguanodonPowerMode
 import iguanodon.compose.android.IguanodonVulkanSurfaceView
@@ -55,7 +55,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
 /**
- * Main Edge-to-Edge Vulkan 1.3 Home Launcher Activity for `com.emilieroberts.iguanodonlauncher`
+ * Main Edge-to-Edge Vulkan 1.3 Home Launcher Activity for `dev.hadrosaur.iguanodonlauncher`
  * (Version 1, targeting Android SDK 37+ / Pixel 11 LTPO 120Hz & universal Android 8.0+ compatibility).
  */
 class IguanodonLauncherActivity : ComponentActivity() {

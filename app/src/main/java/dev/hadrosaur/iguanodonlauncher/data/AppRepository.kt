@@ -15,7 +15,7 @@
 //
 // SPDX-License-Identifier: GPL-3.0-or-later
 
-package com.emilieroberts.iguanodonlauncher.data
+package dev.hadrosaur.iguanodonlauncher.data
 
 import android.app.Activity
 import android.app.ActivityOptions
@@ -32,9 +32,9 @@ import android.os.Process
 import android.os.UserHandle
 import android.os.UserManager
 import android.provider.Settings
-import com.emilieroberts.iguanodonlauncher.model.AppCategory
-import com.emilieroberts.iguanodonlauncher.model.AppEntry
-import com.emilieroberts.iguanodonlauncher.model.AppShortcutEntry
+import dev.hadrosaur.iguanodonlauncher.model.AppCategory
+import dev.hadrosaur.iguanodonlauncher.model.AppEntry
+import dev.hadrosaur.iguanodonlauncher.model.AppShortcutEntry
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow

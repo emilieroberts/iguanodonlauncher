@@ -15,16 +15,16 @@
 //
 // SPDX-License-Identifier: GPL-3.0-or-later
 
-package com.emilieroberts.iguanodonlauncher.ui
+package dev.hadrosaur.iguanodonlauncher.ui
 
 import androidx.compose.runtime.Composable
-import com.emilieroberts.iguanodonlauncher.model.AppCategory
-import com.emilieroberts.iguanodonlauncher.model.AppEntry
-import com.emilieroberts.iguanodonlauncher.model.BorderGlowMode
-import com.emilieroberts.iguanodonlauncher.model.DrawerProfileTab
-import com.emilieroberts.iguanodonlauncher.model.FolderCoverStyle
-import com.emilieroberts.iguanodonlauncher.model.HomeItem
-import com.emilieroberts.iguanodonlauncher.model.LauncherSettings
+import dev.hadrosaur.iguanodonlauncher.model.AppCategory
+import dev.hadrosaur.iguanodonlauncher.model.AppEntry
+import dev.hadrosaur.iguanodonlauncher.model.BorderGlowMode
+import dev.hadrosaur.iguanodonlauncher.model.DrawerProfileTab
+import dev.hadrosaur.iguanodonlauncher.model.FolderCoverStyle
+import dev.hadrosaur.iguanodonlauncher.model.HomeItem
+import dev.hadrosaur.iguanodonlauncher.model.LauncherSettings
 import iguanodon.compose.Alignment
 import iguanodon.compose.Arrangement
 import iguanodon.compose.Box

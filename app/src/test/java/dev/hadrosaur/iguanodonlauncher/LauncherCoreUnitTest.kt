@@ -15,51 +15,51 @@
 //
 // SPDX-License-Identifier: GPL-3.0-or-later
 
-package com.emilieroberts.iguanodonlauncher
+package dev.hadrosaur.iguanodonlauncher
 
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
-import com.emilieroberts.iguanodonlauncher.data.AppFilterXmlParser
-import com.emilieroberts.iguanodonlauncher.data.LauncherJsonCodec
-import com.emilieroberts.iguanodonlauncher.model.AppCategory
-import com.emilieroberts.iguanodonlauncher.model.AppEntry
-import com.emilieroberts.iguanodonlauncher.model.BackdropMode
-import com.emilieroberts.iguanodonlauncher.model.BorderGlowMode
-import com.emilieroberts.iguanodonlauncher.model.DockItem
-import com.emilieroberts.iguanodonlauncher.model.FolderCoverStyle
-import com.emilieroberts.iguanodonlauncher.model.FolderMember
-import com.emilieroberts.iguanodonlauncher.model.GlobalShaderMode
-import com.emilieroberts.iguanodonlauncher.model.GridPlacementSolver
-import com.emilieroberts.iguanodonlauncher.model.HomeItem
-import com.emilieroberts.iguanodonlauncher.model.IconEffectPreset
-import com.emilieroberts.iguanodonlauncher.model.IconShapePreset
-import com.emilieroberts.iguanodonlauncher.model.JellyfishColorPreset
-import com.emilieroberts.iguanodonlauncher.model.LauncherBackupPayload
-import com.emilieroberts.iguanodonlauncher.model.LauncherSettings
-import com.emilieroberts.iguanodonlauncher.model.ScreenTransitionEffect
-import com.emilieroberts.iguanodonlauncher.model.WallpaperScrollMode
-import com.emilieroberts.iguanodonlauncher.model.computePageTransform
-import com.emilieroberts.iguanodonlauncher.model.computeWallpaperScrollOffset
-import com.emilieroberts.iguanodonlauncher.model.projectCube3dPoint
-import com.emilieroberts.iguanodonlauncher.model.projectWheel2dPoint
-import com.emilieroberts.iguanodonlauncher.model.resolveHomeItemLocalBounds
-import com.emilieroberts.iguanodonlauncher.model.resolveJellyfishColors
-import com.emilieroberts.iguanodonlauncher.power.PowerPolicyEvaluator
-import com.emilieroberts.iguanodonlauncher.ui.GlassActionPill
-import com.emilieroberts.iguanodonlauncher.ui.HorizontalOptionPills
-import com.emilieroberts.iguanodonlauncher.ui.SettingStepperRow
-import com.emilieroberts.iguanodonlauncher.ui.SettingToggleRow
-import com.emilieroberts.iguanodonlauncher.ui.SettingsTab
-import com.emilieroberts.iguanodonlauncher.ui.absorbOverlayTouches
-import com.emilieroberts.iguanodonlauncher.ui.filterDrawerApps
-import com.emilieroberts.iguanodonlauncher.ui.longPressOnly
-import com.emilieroberts.iguanodonlauncher.ui.luminousGlassSurface
-import com.emilieroberts.iguanodonlauncher.ui.resolveIguanodonThemeId
-import com.emilieroberts.iguanodonlauncher.widgets.WidgetProviderCatalogItem
-import com.emilieroberts.iguanodonlauncher.widgets.filterAndGroupWidgetCatalog
-import com.emilieroberts.iguanodonlauncher.widgets.isVisibleHomeWidgetProvider
-import com.emilieroberts.iguanodonlauncher.widgets.sanitizeWidgetLabelAscii
+import dev.hadrosaur.iguanodonlauncher.data.AppFilterXmlParser
+import dev.hadrosaur.iguanodonlauncher.data.LauncherJsonCodec
+import dev.hadrosaur.iguanodonlauncher.model.AppCategory
+import dev.hadrosaur.iguanodonlauncher.model.AppEntry
+import dev.hadrosaur.iguanodonlauncher.model.BackdropMode
+import dev.hadrosaur.iguanodonlauncher.model.BorderGlowMode
+import dev.hadrosaur.iguanodonlauncher.model.DockItem
+import dev.hadrosaur.iguanodonlauncher.model.FolderCoverStyle
+import dev.hadrosaur.iguanodonlauncher.model.FolderMember
+import dev.hadrosaur.iguanodonlauncher.model.GlobalShaderMode
+import dev.hadrosaur.iguanodonlauncher.model.GridPlacementSolver
+import dev.hadrosaur.iguanodonlauncher.model.HomeItem
+import dev.hadrosaur.iguanodonlauncher.model.IconEffectPreset
+import dev.hadrosaur.iguanodonlauncher.model.IconShapePreset
+import dev.hadrosaur.iguanodonlauncher.model.JellyfishColorPreset
+import dev.hadrosaur.iguanodonlauncher.model.LauncherBackupPayload
+import dev.hadrosaur.iguanodonlauncher.model.LauncherSettings
+import dev.hadrosaur.iguanodonlauncher.model.ScreenTransitionEffect
+import dev.hadrosaur.iguanodonlauncher.model.WallpaperScrollMode
+import dev.hadrosaur.iguanodonlauncher.model.computePageTransform
+import dev.hadrosaur.iguanodonlauncher.model.computeWallpaperScrollOffset
+import dev.hadrosaur.iguanodonlauncher.model.projectCube3dPoint
+import dev.hadrosaur.iguanodonlauncher.model.projectWheel2dPoint
+import dev.hadrosaur.iguanodonlauncher.model.resolveHomeItemLocalBounds
+import dev.hadrosaur.iguanodonlauncher.model.resolveJellyfishColors
+import dev.hadrosaur.iguanodonlauncher.power.PowerPolicyEvaluator
+import dev.hadrosaur.iguanodonlauncher.ui.GlassActionPill
+import dev.hadrosaur.iguanodonlauncher.ui.HorizontalOptionPills
+import dev.hadrosaur.iguanodonlauncher.ui.SettingStepperRow
+import dev.hadrosaur.iguanodonlauncher.ui.SettingToggleRow
+import dev.hadrosaur.iguanodonlauncher.ui.SettingsTab
+import dev.hadrosaur.iguanodonlauncher.ui.absorbOverlayTouches
+import dev.hadrosaur.iguanodonlauncher.ui.filterDrawerApps
+import dev.hadrosaur.iguanodonlauncher.ui.longPressOnly
+import dev.hadrosaur.iguanodonlauncher.ui.luminousGlassSurface
+import dev.hadrosaur.iguanodonlauncher.ui.resolveIguanodonThemeId
+import dev.hadrosaur.iguanodonlauncher.widgets.WidgetProviderCatalogItem
+import dev.hadrosaur.iguanodonlauncher.widgets.filterAndGroupWidgetCatalog
+import dev.hadrosaur.iguanodonlauncher.widgets.isVisibleHomeWidgetProvider
+import dev.hadrosaur.iguanodonlauncher.widgets.sanitizeWidgetLabelAscii
 import iguanodon.compose.Alignment
 import iguanodon.compose.Arrangement
 import iguanodon.compose.Box
@@ -382,8 +382,8 @@ class LauncherCoreUnitTest {
             AppEntry("com.google.android.gm", "Main", 10L, "Gmail", AppCategory.Social, isWorkProfile = true),
             AppEntry("com.google.android.apps.messaging", "Main", 10L, "Messages", AppCategory.Social, isWorkProfile = true),
         )
-        val personal = filterDrawerApps(profileApps, AppCategory.All, "", null, hidden, customLabels, com.emilieroberts.iguanodonlauncher.model.DrawerProfileTab.Personal)
-        val work = filterDrawerApps(profileApps, AppCategory.All, "", null, hidden, customLabels, com.emilieroberts.iguanodonlauncher.model.DrawerProfileTab.Work)
+        val personal = filterDrawerApps(profileApps, AppCategory.All, "", null, hidden, customLabels, dev.hadrosaur.iguanodonlauncher.model.DrawerProfileTab.Personal)
+        val work = filterDrawerApps(profileApps, AppCategory.All, "", null, hidden, customLabels, dev.hadrosaur.iguanodonlauncher.model.DrawerProfileTab.Work)
         assertEquals(2, personal.size)
         assertTrue(personal.none { it.isWorkProfile })
         assertEquals(listOf("Gmail", "Messages"), work.map { it.label })
@@ -395,15 +395,15 @@ class LauncherCoreUnitTest {
     fun customJellyfishColourHsvAndSeparateIconShaderIntensity() {
         // HSV <-> ARGB roundtrip
         for (argb in listOf(0xFFFF0000.toInt(), 0xFF00FF00.toInt(), 0xFF2E6BFF.toInt(), 0xFF8B5CF6.toInt(), 0xFFFFB830.toInt())) {
-            val hsv = com.emilieroberts.iguanodonlauncher.model.argbToHsv(argb)
-            val back = com.emilieroberts.iguanodonlauncher.model.hsvToArgb(hsv[0], hsv[1], hsv[2])
+            val hsv = dev.hadrosaur.iguanodonlauncher.model.argbToHsv(argb)
+            val back = dev.hadrosaur.iguanodonlauncher.model.hsvToArgb(hsv[0], hsv[1], hsv[2])
             for (shift in intArrayOf(16, 8, 0)) {
                 val a = (argb shr shift) and 0xFF
                 val b = (back shr shift) and 0xFF
                 assertTrue("HSV roundtrip channel drift for ${Integer.toHexString(argb)}", kotlin.math.abs(a - b) <= 1)
             }
         }
-        assertEquals("#2E6BFF", com.emilieroberts.iguanodonlauncher.model.formatArgbHex(0xFF2E6BFF.toInt()))
+        assertEquals("#2E6BFF", dev.hadrosaur.iguanodonlauncher.model.formatArgbHex(0xFF2E6BFF.toInt()))
 
         // Custom preset resolves to the user's colour (and a derived secondary), presets stay untouched
         val custom = LauncherSettings(jellyfishColorPreset = JellyfishColorPreset.Custom, jellyfishCustomArgb = 0xFF18F29C.toInt())
@@ -431,7 +431,7 @@ class LauncherCoreUnitTest {
     @Test
     fun allDisplayStringsAndTruncatedLabelsAreStrictlyPrintableAsciiForGlyphAtlas() {
         val allStrings = buildList {
-            add(com.emilieroberts.iguanodonlauncher.ui.truncateLabel("Google Play Services Extended", 12))
+            add(dev.hadrosaur.iguanodonlauncher.ui.truncateLabel("Google Play Services Extended", 12))
             BackdropMode.entries.forEach { add(it.displayName) }
             JellyfishColorPreset.entries.forEach { add(it.displayName) }
             WallpaperScrollMode.entries.forEach { add(it.displayName) }
@@ -442,10 +442,10 @@ class LauncherCoreUnitTest {
             ScreenTransitionEffect.entries.forEach { add(it.displayName); add(it.subtitle) }
             FolderCoverStyle.entries.forEach { add(it.displayName) }
             AppCategory.entries.forEach { add(it.displayName) }
-            com.emilieroberts.iguanodonlauncher.model.DrawerStyle.entries.forEach { add(it.displayName) }
-            com.emilieroberts.iguanodonlauncher.model.GestureType.entries.forEach { add(it.displayName) }
-            com.emilieroberts.iguanodonlauncher.model.GestureAction.entries.forEach { add(it.displayName) }
-            com.emilieroberts.iguanodonlauncher.ui.SettingsTab.entries.forEach { add(it.title) }
+            dev.hadrosaur.iguanodonlauncher.model.DrawerStyle.entries.forEach { add(it.displayName) }
+            dev.hadrosaur.iguanodonlauncher.model.GestureType.entries.forEach { add(it.displayName) }
+            dev.hadrosaur.iguanodonlauncher.model.GestureAction.entries.forEach { add(it.displayName) }
+            dev.hadrosaur.iguanodonlauncher.ui.SettingsTab.entries.forEach { add(it.title) }
         }
         for (str in allStrings) {
             assertTrue(
@@ -1044,23 +1044,23 @@ class LauncherCoreUnitTest {
         assertEquals(0.12f * 750f, bFreeWidget.yDp, 0.05f)
 
         // 2B. Verify freeform corner-drag widget resizing keeps the opposite corner anchored & clamps to the desktop
-        val startB = com.emilieroberts.iguanodonlauncher.model.HomeItemBounds(90f, 150f, 180f, 150f)
-        val br = com.emilieroberts.iguanodonlauncher.model.computeFreeformCornerResizedBounds(
-            startB, com.emilieroberts.iguanodonlauncher.model.WidgetResizeCorner.BottomRight, 57f, 33f, 450f, 750f,
+        val startB = dev.hadrosaur.iguanodonlauncher.model.HomeItemBounds(90f, 150f, 180f, 150f)
+        val br = dev.hadrosaur.iguanodonlauncher.model.computeFreeformCornerResizedBounds(
+            startB, dev.hadrosaur.iguanodonlauncher.model.WidgetResizeCorner.BottomRight, 57f, 33f, 450f, 750f,
         )
         assertEquals(90f, br.xDp, 0.01f)
         assertEquals(150f, br.yDp, 0.01f)
         assertEquals(237f, br.widthDp, 0.01f)
         assertEquals(183f, br.heightDp, 0.01f)
-        val tl = com.emilieroberts.iguanodonlauncher.model.computeFreeformCornerResizedBounds(
-            startB, com.emilieroberts.iguanodonlauncher.model.WidgetResizeCorner.TopLeft, -500f, 40f, 450f, 750f,
+        val tl = dev.hadrosaur.iguanodonlauncher.model.computeFreeformCornerResizedBounds(
+            startB, dev.hadrosaur.iguanodonlauncher.model.WidgetResizeCorner.TopLeft, -500f, 40f, 450f, 750f,
         )
         assertEquals("TopLeft drag must clamp at desktop left edge", 0f, tl.xDp, 0.01f)
         assertEquals("Right edge must stay anchored", 270f, tl.xDp + tl.widthDp, 0.01f)
         assertEquals(190f, tl.yDp, 0.01f)
         assertEquals("Bottom edge must stay anchored", 300f, tl.yDp + tl.heightDp, 0.01f)
-        val tiny = com.emilieroberts.iguanodonlauncher.model.computeFreeformCornerResizedBounds(
-            startB, com.emilieroberts.iguanodonlauncher.model.WidgetResizeCorner.TopRight, -400f, 400f, 450f, 750f,
+        val tiny = dev.hadrosaur.iguanodonlauncher.model.computeFreeformCornerResizedBounds(
+            startB, dev.hadrosaur.iguanodonlauncher.model.WidgetResizeCorner.TopRight, -400f, 400f, 450f, 750f,
         )
         assertTrue("Corner resize must respect minimum widget size", tiny.widthDp >= 64f && tiny.heightDp >= 60f)
 
@@ -1467,7 +1467,7 @@ class LauncherCoreUnitTest {
                     darkTheme = true,
                 ) {
                     Box(modifier = Modifier.size(vw.dp, vh.dp).padding(16.dp)) {
-                        com.emilieroberts.iguanodonlauncher.ui.SettingSliderRow(
+                        dev.hadrosaur.iguanodonlauncher.ui.SettingSliderRow(
                             title = GlobalShaderMode.Raindrops.scaleLabel,
                             valueText = GlobalShaderMode.Raindrops.formatScaleValue((sliderSize * 100).toInt()),
                             value = sliderSize,
@@ -1790,7 +1790,7 @@ class LauncherCoreUnitTest {
             "Standard Home Screen widget must be visible",
             isVisibleHomeWidgetProvider(
                 packageName = "com.google.android.deskclock",
-                selfPackageName = "com.emilieroberts.iguanodonlauncher",
+                selfPackageName = "dev.hadrosaur.iguanodonlauncher",
                 widgetCategory = 1, // WIDGET_CATEGORY_HOME_SCREEN
                 widgetFeatures = 0,
                 minWidthPx = 240,
@@ -1801,7 +1801,7 @@ class LauncherCoreUnitTest {
             "Internal system widget with WIDGET_FEATURE_HIDE_FROM_PICKER (0x2) MUST be excluded!",
             isVisibleHomeWidgetProvider(
                 packageName = "com.google.android.as",
-                selfPackageName = "com.emilieroberts.iguanodonlauncher",
+                selfPackageName = "dev.hadrosaur.iguanodonlauncher",
                 widgetCategory = 1,
                 widgetFeatures = 0x2, // WIDGET_FEATURE_HIDE_FROM_PICKER
                 minWidthPx = 240,
@@ -1812,7 +1812,7 @@ class LauncherCoreUnitTest {
             "Keyguard-only (0x2) or Searchbox-only (0x4) widget MUST be excluded from Home widget picker!",
             isVisibleHomeWidgetProvider(
                 packageName = "com.google.android.googlequicksearchbox",
-                selfPackageName = "com.emilieroberts.iguanodonlauncher",
+                selfPackageName = "dev.hadrosaur.iguanodonlauncher",
                 widgetCategory = 0x4, // WIDGET_CATEGORY_SEARCHBOX only
                 widgetFeatures = 0,
                 minWidthPx = 300,
@@ -1823,7 +1823,7 @@ class LauncherCoreUnitTest {
             "Unexported widget receivers (Google Clock / Orologio Analog & Digital) MUST stay visible like Nova & Pixel Launcher!",
             isVisibleHomeWidgetProvider(
                 packageName = "com.google.android.deskclock",
-                selfPackageName = "com.emilieroberts.iguanodonlauncher",
+                selfPackageName = "dev.hadrosaur.iguanodonlauncher",
                 widgetCategory = 3, // HOME_SCREEN | KEYGUARD
                 widgetFeatures = 0x1, // WIDGET_FEATURE_RECONFIGURABLE
                 minWidthPx = 280,
@@ -1839,7 +1839,7 @@ class LauncherCoreUnitTest {
             "Disabled receiver MUST be excluded!",
             isVisibleHomeWidgetProvider(
                 packageName = "com.android.systemui",
-                selfPackageName = "com.emilieroberts.iguanodonlauncher",
+                selfPackageName = "dev.hadrosaur.iguanodonlauncher",
                 widgetCategory = 1,
                 widgetFeatures = 0,
                 minWidthPx = 200,
@@ -1851,7 +1851,7 @@ class LauncherCoreUnitTest {
             "Widget with disabled required configure Activity MUST be excluded!",
             isVisibleHomeWidgetProvider(
                 packageName = "com.google.android.apps.weather",
-                selfPackageName = "com.emilieroberts.iguanodonlauncher",
+                selfPackageName = "dev.hadrosaur.iguanodonlauncher",
                 widgetCategory = 1,
                 widgetFeatures = 0, // configuration NOT optional
                 minWidthPx = 200,
@@ -2211,8 +2211,8 @@ class LauncherCoreUnitTest {
         )
         assertEquals(
             "HomeButtonOnHome gesture must default to None (off)",
-            com.emilieroberts.iguanodonlauncher.model.GestureAction.None,
-            defaultSettings.gestureBindings[com.emilieroberts.iguanodonlauncher.model.GestureType.HomeButtonOnHome],
+            dev.hadrosaur.iguanodonlauncher.model.GestureAction.None,
+            defaultSettings.gestureBindings[dev.hadrosaur.iguanodonlauncher.model.GestureType.HomeButtonOnHome],
         )
         assertEquals(6, LauncherBackupPayload().schemaVersion)
 
@@ -2394,7 +2394,7 @@ class LauncherCoreUnitTest {
                             .background(Color(0xFF1E88E5))
                             .copyWith(onClick = { underlyingClicks++ }),
                     ) {
-                        com.emilieroberts.iguanodonlauncher.ui.VulkanTelemetryHudPill(
+                        dev.hadrosaur.iguanodonlauncher.ui.VulkanTelemetryHudPill(
                             viewportW = vw.dp,
                             viewportH = vh.dp,
                             topSafe = topSafe,

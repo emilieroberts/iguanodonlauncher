@@ -8,13 +8,13 @@ plugins {
 }
 
 android {
-    namespace = "com.emilieroberts.iguanodonlauncher"
+    namespace = "dev.hadrosaur.iguanodonlauncher"
     compileSdk {
         version = release(37)
     }
 
     defaultConfig {
-        applicationId = "com.emilieroberts.iguanodonlauncher"
+        applicationId = "dev.hadrosaur.iguanodonlauncher"
         minSdk = 26
         targetSdk = 37
         versionCode = 1

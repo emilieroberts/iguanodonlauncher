@@ -15,7 +15,7 @@
 //
 // SPDX-License-Identifier: GPL-3.0-or-later
 
-package com.emilieroberts.iguanodonlauncher.ui
+package dev.hadrosaur.iguanodonlauncher.ui
 
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -27,14 +27,14 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.withFrameNanos
-import com.emilieroberts.iguanodonlauncher.model.BackdropMode
-import com.emilieroberts.iguanodonlauncher.model.DockItem
-import com.emilieroberts.iguanodonlauncher.model.GlobalShaderMode
-import com.emilieroberts.iguanodonlauncher.model.HomeItem
-import com.emilieroberts.iguanodonlauncher.model.computePageTransform
-import com.emilieroberts.iguanodonlauncher.model.computeWallpaperScrollOffset
-import com.emilieroberts.iguanodonlauncher.model.resolveHomeItemLocalBounds
-import com.emilieroberts.iguanodonlauncher.model.resolveJellyfishColors
+import dev.hadrosaur.iguanodonlauncher.model.BackdropMode
+import dev.hadrosaur.iguanodonlauncher.model.DockItem
+import dev.hadrosaur.iguanodonlauncher.model.GlobalShaderMode
+import dev.hadrosaur.iguanodonlauncher.model.HomeItem
+import dev.hadrosaur.iguanodonlauncher.model.computePageTransform
+import dev.hadrosaur.iguanodonlauncher.model.computeWallpaperScrollOffset
+import dev.hadrosaur.iguanodonlauncher.model.resolveHomeItemLocalBounds
+import dev.hadrosaur.iguanodonlauncher.model.resolveJellyfishColors
 import iguanodon.compose.Alignment
 import iguanodon.compose.Arrangement
 import iguanodon.compose.Box
@@ -80,7 +80,7 @@ import iguanodon.compose.width
 import kotlin.math.roundToInt
 
 /**
- * Root 100% Hardware-Vulkan `@Composable` scene for `com.emilieroberts.iguanodonlauncher`.
+ * Root 100% Hardware-Vulkan `@Composable` scene for `dev.hadrosaur.iguanodonlauncher`.
  */
 @Composable
 fun IguanodonLauncherRoot(
@@ -439,7 +439,7 @@ fun IguanodonLauncherRoot(
 /**
  * Renders the Whole-Desktop Multi-Page Viewport (Home Grid),
  * evaluating [computePageTransform] (including hardware 3D perspective `rotationYRad` for
- * [com.emilieroberts.iguanodonlauncher.model.ScreenTransitionEffect.Cube3D] and `CarouselTilt`)
+ * [dev.hadrosaur.iguanodonlauncher.model.ScreenTransitionEffect.Cube3D] and `CarouselTilt`)
  * simultaneously across active & neighboring pages at 120 FPS on Vulkan.
  */
 @Composable
@@ -636,7 +636,7 @@ private fun MultiPageAnimatedHomeGrid(
                                                 )
                                             },
                                             onLongClick = {
-                                                val resolved = app ?: com.emilieroberts.iguanodonlauncher.model.AppEntry(
+                                                val resolved = app ?: dev.hadrosaur.iguanodonlauncher.model.AppEntry(
                                                     packageName = item.packageName,
                                                     activityName = item.activityName,
                                                     label = fallback,
@@ -821,7 +821,7 @@ private fun PagedLuminousDock(
                             )
                         },
                         onLongClick = {
-                            val resolved = app ?: com.emilieroberts.iguanodonlauncher.model.AppEntry(
+                            val resolved = app ?: dev.hadrosaur.iguanodonlauncher.model.AppEntry(
                                 packageName = dItem.packageName,
                                 activityName = dItem.activityName,
                                 label = fallback,

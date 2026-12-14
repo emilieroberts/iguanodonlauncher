@@ -15,7 +15,7 @@
 //
 // SPDX-License-Identifier: GPL-3.0-or-later
 
-package com.emilieroberts.iguanodonlauncher.ui
+package dev.hadrosaur.iguanodonlauncher.ui
 
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
@@ -23,33 +23,33 @@ import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
-import com.emilieroberts.iguanodonlauncher.badges.LauncherBadgeStore
-import com.emilieroberts.iguanodonlauncher.data.AppRepository
-import com.emilieroberts.iguanodonlauncher.data.LauncherJsonCodec
-import com.emilieroberts.iguanodonlauncher.data.LauncherStorage
-import com.emilieroberts.iguanodonlauncher.model.AppCategory
-import com.emilieroberts.iguanodonlauncher.model.AppEntry
-import com.emilieroberts.iguanodonlauncher.model.AppShortcutEntry
-import com.emilieroberts.iguanodonlauncher.model.BackdropMode
-import com.emilieroberts.iguanodonlauncher.model.DockItem
-import com.emilieroberts.iguanodonlauncher.model.DrawerProfileTab
-import com.emilieroberts.iguanodonlauncher.model.FolderMember
-import com.emilieroberts.iguanodonlauncher.model.GestureAction
-import com.emilieroberts.iguanodonlauncher.model.GestureType
-import com.emilieroberts.iguanodonlauncher.model.GlobalShaderMode
-import com.emilieroberts.iguanodonlauncher.model.GridPlacementSolver
-import com.emilieroberts.iguanodonlauncher.model.HomeItem
-import com.emilieroberts.iguanodonlauncher.model.HomeItemBounds
-import com.emilieroberts.iguanodonlauncher.model.IconEffectPreset
-import com.emilieroberts.iguanodonlauncher.model.InstalledIconPack
-import com.emilieroberts.iguanodonlauncher.model.LauncherBackupPayload
-import com.emilieroberts.iguanodonlauncher.model.LauncherSettings
-import com.emilieroberts.iguanodonlauncher.model.RgbaIconBitmap
-import com.emilieroberts.iguanodonlauncher.model.WidgetResizeCorner
-import com.emilieroberts.iguanodonlauncher.model.computeFreeformCornerResizedBounds
-import com.emilieroberts.iguanodonlauncher.model.resolveHomeItemLocalBounds
-import com.emilieroberts.iguanodonlauncher.power.AtAGlanceStatus
-import com.emilieroberts.iguanodonlauncher.widgets.WidgetProviderCatalogItem
+import dev.hadrosaur.iguanodonlauncher.badges.LauncherBadgeStore
+import dev.hadrosaur.iguanodonlauncher.data.AppRepository
+import dev.hadrosaur.iguanodonlauncher.data.LauncherJsonCodec
+import dev.hadrosaur.iguanodonlauncher.data.LauncherStorage
+import dev.hadrosaur.iguanodonlauncher.model.AppCategory
+import dev.hadrosaur.iguanodonlauncher.model.AppEntry
+import dev.hadrosaur.iguanodonlauncher.model.AppShortcutEntry
+import dev.hadrosaur.iguanodonlauncher.model.BackdropMode
+import dev.hadrosaur.iguanodonlauncher.model.DockItem
+import dev.hadrosaur.iguanodonlauncher.model.DrawerProfileTab
+import dev.hadrosaur.iguanodonlauncher.model.FolderMember
+import dev.hadrosaur.iguanodonlauncher.model.GestureAction
+import dev.hadrosaur.iguanodonlauncher.model.GestureType
+import dev.hadrosaur.iguanodonlauncher.model.GlobalShaderMode
+import dev.hadrosaur.iguanodonlauncher.model.GridPlacementSolver
+import dev.hadrosaur.iguanodonlauncher.model.HomeItem
+import dev.hadrosaur.iguanodonlauncher.model.HomeItemBounds
+import dev.hadrosaur.iguanodonlauncher.model.IconEffectPreset
+import dev.hadrosaur.iguanodonlauncher.model.InstalledIconPack
+import dev.hadrosaur.iguanodonlauncher.model.LauncherBackupPayload
+import dev.hadrosaur.iguanodonlauncher.model.LauncherSettings
+import dev.hadrosaur.iguanodonlauncher.model.RgbaIconBitmap
+import dev.hadrosaur.iguanodonlauncher.model.WidgetResizeCorner
+import dev.hadrosaur.iguanodonlauncher.model.computeFreeformCornerResizedBounds
+import dev.hadrosaur.iguanodonlauncher.model.resolveHomeItemLocalBounds
+import dev.hadrosaur.iguanodonlauncher.power.AtAGlanceStatus
+import dev.hadrosaur.iguanodonlauncher.widgets.WidgetProviderCatalogItem
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -225,7 +225,7 @@ class LauncherController(
             var migratedSettings = saved.settings
             if (saved.schemaVersion < 2) {
                 migratedSettings = migratedSettings.copy(
-                    screenTransition = com.emilieroberts.iguanodonlauncher.model.ScreenTransitionEffect.Cube3D,
+                    screenTransition = dev.hadrosaur.iguanodonlauncher.model.ScreenTransitionEffect.Cube3D,
                 )
             }
             if (saved.schemaVersion < 3) {

@@ -15,7 +15,7 @@
 //
 // SPDX-License-Identifier: GPL-3.0-or-later
 
-package com.emilieroberts.iguanodonlauncher.model
+package dev.hadrosaur.iguanodonlauncher.model
 
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
@@ -1167,12 +1167,12 @@ data class LauncherSettings(
 }
 
 /**
- * Full portable Backup & Restore archive for `com.emilieroberts.iguanodonlauncher`.
+ * Full portable Backup & Restore archive for `dev.hadrosaur.iguanodonlauncher`.
  */
 @Serializable
 data class LauncherBackupPayload(
     val schemaVersion: Int = 6,
-    val appId: String = "com.emilieroberts.iguanodonlauncher",
+    val appId: String = "dev.hadrosaur.iguanodonlauncher",
     val launcherVersionCode: Int = 1,
     val exportedAtEpochMs: Long = 0L,
     val settings: LauncherSettings = LauncherSettings(),

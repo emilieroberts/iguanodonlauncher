@@ -15,7 +15,7 @@
 //
 // SPDX-License-Identifier: GPL-3.0-or-later
 
-package com.emilieroberts.iguanodonlauncher.power
+package dev.hadrosaur.iguanodonlauncher.power
 
 import android.content.BroadcastReceiver
 import android.content.Context
@@ -24,10 +24,10 @@ import android.content.IntentFilter
 import android.os.BatteryManager
 import android.os.Build
 import android.os.PowerManager
-import com.emilieroberts.iguanodonlauncher.model.BackdropMode
-import com.emilieroberts.iguanodonlauncher.model.BorderGlowMode
-import com.emilieroberts.iguanodonlauncher.model.GlobalShaderMode
-import com.emilieroberts.iguanodonlauncher.model.LauncherSettings
+import dev.hadrosaur.iguanodonlauncher.model.BackdropMode
+import dev.hadrosaur.iguanodonlauncher.model.BorderGlowMode
+import dev.hadrosaur.iguanodonlauncher.model.GlobalShaderMode
+import dev.hadrosaur.iguanodonlauncher.model.LauncherSettings
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay

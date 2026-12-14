@@ -15,7 +15,7 @@
 //
 // SPDX-License-Identifier: GPL-3.0-or-later
 
-package com.emilieroberts.iguanodonlauncher.ui
+package dev.hadrosaur.iguanodonlauncher.ui
 
 import android.annotation.SuppressLint
 import android.app.Activity
@@ -28,9 +28,9 @@ import android.os.Vibrator
 import android.os.VibratorManager
 import android.view.MotionEvent
 import android.view.VelocityTracker
-import com.emilieroberts.iguanodonlauncher.model.GestureType
-import com.emilieroberts.iguanodonlauncher.model.WallpaperScrollMode
-import com.emilieroberts.iguanodonlauncher.model.computeWallpaperScrollOffset
+import dev.hadrosaur.iguanodonlauncher.model.GestureType
+import dev.hadrosaur.iguanodonlauncher.model.WallpaperScrollMode
+import dev.hadrosaur.iguanodonlauncher.model.computeWallpaperScrollOffset
 import kotlin.math.abs
 import kotlin.math.hypot
 

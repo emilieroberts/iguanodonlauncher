@@ -15,7 +15,7 @@
 //
 // SPDX-License-Identifier: GPL-3.0-or-later
 
-package com.emilieroberts.iguanodonlauncher.ui
+package dev.hadrosaur.iguanodonlauncher.ui
 
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.SideEffect
@@ -23,25 +23,25 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import com.emilieroberts.iguanodonlauncher.model.AppCategory
-import com.emilieroberts.iguanodonlauncher.model.BackdropMode
-import com.emilieroberts.iguanodonlauncher.model.BorderGlowMode
-import com.emilieroberts.iguanodonlauncher.model.DrawerProfileTab
-import com.emilieroberts.iguanodonlauncher.model.DrawerStyle
-import com.emilieroberts.iguanodonlauncher.model.FolderCoverStyle
-import com.emilieroberts.iguanodonlauncher.model.GestureAction
-import com.emilieroberts.iguanodonlauncher.model.GestureType
-import com.emilieroberts.iguanodonlauncher.model.GlobalShaderMode
-import com.emilieroberts.iguanodonlauncher.model.HomeItem
-import com.emilieroberts.iguanodonlauncher.model.IconEffectPreset
-import com.emilieroberts.iguanodonlauncher.model.IconShapePreset
-import com.emilieroberts.iguanodonlauncher.model.JellyfishColorPreset
-import com.emilieroberts.iguanodonlauncher.model.ScreenTransitionEffect
-import com.emilieroberts.iguanodonlauncher.model.WallpaperScrollMode
-import com.emilieroberts.iguanodonlauncher.model.argbToHsv
-import com.emilieroberts.iguanodonlauncher.model.formatArgbHex
-import com.emilieroberts.iguanodonlauncher.model.hsvToArgb
-import com.emilieroberts.iguanodonlauncher.widgets.filterAndGroupWidgetCatalog
+import dev.hadrosaur.iguanodonlauncher.model.AppCategory
+import dev.hadrosaur.iguanodonlauncher.model.BackdropMode
+import dev.hadrosaur.iguanodonlauncher.model.BorderGlowMode
+import dev.hadrosaur.iguanodonlauncher.model.DrawerProfileTab
+import dev.hadrosaur.iguanodonlauncher.model.DrawerStyle
+import dev.hadrosaur.iguanodonlauncher.model.FolderCoverStyle
+import dev.hadrosaur.iguanodonlauncher.model.GestureAction
+import dev.hadrosaur.iguanodonlauncher.model.GestureType
+import dev.hadrosaur.iguanodonlauncher.model.GlobalShaderMode
+import dev.hadrosaur.iguanodonlauncher.model.HomeItem
+import dev.hadrosaur.iguanodonlauncher.model.IconEffectPreset
+import dev.hadrosaur.iguanodonlauncher.model.IconShapePreset
+import dev.hadrosaur.iguanodonlauncher.model.JellyfishColorPreset
+import dev.hadrosaur.iguanodonlauncher.model.ScreenTransitionEffect
+import dev.hadrosaur.iguanodonlauncher.model.WallpaperScrollMode
+import dev.hadrosaur.iguanodonlauncher.model.argbToHsv
+import dev.hadrosaur.iguanodonlauncher.model.formatArgbHex
+import dev.hadrosaur.iguanodonlauncher.model.hsvToArgb
+import dev.hadrosaur.iguanodonlauncher.widgets.filterAndGroupWidgetCatalog
 import iguanodon.compose.Alignment
 import iguanodon.compose.Arrangement
 import iguanodon.compose.Box
