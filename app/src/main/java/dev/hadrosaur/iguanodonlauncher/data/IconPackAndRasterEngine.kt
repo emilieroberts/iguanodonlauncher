@@ -36,7 +36,6 @@ import dev.hadrosaur.iguanodonlauncher.model.RgbaIconBitmap
 import org.xmlpull.v1.XmlPullParser
 import java.io.File
 import java.util.concurrent.ConcurrentHashMap
-import kotlin.math.abs
 
 /**
  * Pure parser helper for third-party `appfilter.xml` icon pack mappings.
@@ -80,7 +79,33 @@ class IconPackAndRasterEngine(
 ) {
     private val pm: PackageManager = context.packageManager
     private val memoryCache = ConcurrentHashMap<String, RgbaIconBitmap>(256)
+    private val placeholderCache = ConcurrentHashMap<String, RgbaIconBitmap>(64)
     private val diskCacheDir = File(context.cacheDir, "rgba_icons_v1").apply { mkdirs() }
+
+    companion object {
+        internal fun buildCacheKey(
+            packageName: String,
+            activityName: String,
+            iconPackPackage: String?,
+        ): String {
+            val packTag = iconPackPackage?.takeIf { it.isNotBlank() } ?: "system"
+            return "$packTag:$packageName/$activityName"
+        }
+
+        /**
+         * Produces a `contentKey` distinct from [buildPlaceholderContentKey] and tied to the RGBA
+         * pixel digest so `RgbaImage` (`Updater.set(contentKey)`) always re-uploads to the Vulkan
+         * `DynamicImageAtlas` when transitioning from a monogram placeholder (or stale icon) to a
+         * real rasterized icon in place without unmounting the Home Screen.
+         */
+        internal fun buildRasterContentKey(cacheKey: String, rgbaBytes: ByteArray): String =
+            "icon:$cacheKey#${rgbaBytes.contentHashCode().toUInt().toString(16)}"
+
+        internal fun buildPlaceholderContentKey(cacheKey: String, label: String): String {
+            val initial = label.trim().firstOrNull()?.uppercaseChar() ?: 'A'
+            return "placeholder:$cacheKey:$initial"
+        }
+    }
 
     @Volatile
     private var loadedIconPackPkg: String? = null
@@ -167,16 +192,53 @@ class IconPackAndRasterEngine(
         loadedAppFilterMap = map
     }
 
+    fun hasMemoryCachedIcon(
+        packageName: String,
+        activityName: String,
+        iconPackPackage: String?,
+    ): Boolean = memoryCache.containsKey(buildCacheKey(packageName, activityName, iconPackPackage))
+
+    private fun diskFileFor(cacheKey: String): File =
+        File(diskCacheDir, "${cacheKey.hashCode().toUInt().toString(16)}_${iconPx}.rgba")
+
+    private fun tryLoadFromDiskCache(cacheKey: String): RgbaIconBitmap? {
+        val expectedBytes = iconPx * iconPx * 4
+        val diskFile = diskFileFor(cacheKey)
+        if (diskFile.isFile && diskFile.length() == expectedBytes.toLong()) {
+            val raw = runCatching { diskFile.readBytes() }.getOrNull()
+            if (raw != null && raw.size == expectedBytes) {
+                val loaded = RgbaIconBitmap(
+                    key = buildRasterContentKey(cacheKey, raw),
+                    width = iconPx,
+                    height = iconPx,
+                    rgbaBytes = raw,
+                    isPlaceholder = false,
+                )
+                memoryCache[cacheKey] = loaded
+                return loaded
+            }
+        }
+        return null
+    }
+
+    private fun getOrCreatePlaceholder(cacheKey: String, label: String): RgbaIconBitmap {
+        val placeholderKey = buildPlaceholderContentKey(cacheKey, label)
+        placeholderCache[placeholderKey]?.let { return it }
+        val created = generateMonogramPlaceholder(cacheKey, placeholderKey, label, isPlaceholder = true)
+        placeholderCache.putIfAbsent(placeholderKey, created)
+        return placeholderCache[placeholderKey] ?: created
+    }
+
     fun getCachedIconOrPlaceholder(
         packageName: String,
         activityName: String,
         label: String,
         iconPackPackage: String?,
     ): RgbaIconBitmap {
-        val packTag = iconPackPackage?.takeIf { it.isNotBlank() } ?: "system"
-        val cacheKey = "$packTag:$packageName/$activityName"
+        val cacheKey = buildCacheKey(packageName, activityName, iconPackPackage)
         memoryCache[cacheKey]?.let { return it }
-        return generateMonogramPlaceholder(cacheKey, label)
+        tryLoadFromDiskCache(cacheKey)?.let { return it }
+        return getOrCreatePlaceholder(cacheKey, label)
     }
 
     fun loadOrRasterizeIcon(
@@ -188,37 +250,52 @@ class IconPackAndRasterEngine(
         val packTag = iconPackPackage?.takeIf { it.isNotBlank() } ?: "system"
         val cacheKey = "$packTag:$packageName/$activityName"
         memoryCache[cacheKey]?.let { return it }
+        tryLoadFromDiskCache(cacheKey)?.let { return it }
 
-        val expectedBytes = iconPx * iconPx * 4
-        val diskFile = File(diskCacheDir, "${cacheKey.hashCode().toUInt().toString(16)}_${iconPx}.rgba")
-        if (diskFile.isFile && diskFile.length() == expectedBytes.toLong()) {
-            val raw = runCatching { diskFile.readBytes() }.getOrNull()
-            if (raw != null && raw.size == expectedBytes) {
-                val loaded = RgbaIconBitmap(cacheKey, iconPx, iconPx, raw)
-                memoryCache[cacheKey] = loaded
-                return loaded
-            }
-        }
-
-        if (packTag != "system") {
+        val drawable = if (packTag != "system") {
             setActiveIconPack(packTag)
-        }
-        val drawable = loadIconPackDrawable(packageName, activityName)
-            ?: loadSystemActivityDrawable(packageName, activityName)
+            loadIconPackDrawable(packageName, activityName)
+        } else {
+            null
+        } ?: loadSystemActivityDrawable(packageName, activityName)
 
         val iconBitmap = if (drawable != null) {
             val rgba = rasterizeDrawableToStraightRgba(drawable, iconPx)
-            runCatching { diskFile.writeBytes(rgba) }
-            RgbaIconBitmap(cacheKey, iconPx, iconPx, rgba)
+            runCatching { diskFileFor(cacheKey).writeBytes(rgba) }
+            RgbaIconBitmap(
+                key = buildRasterContentKey(cacheKey, rgba),
+                width = iconPx,
+                height = iconPx,
+                rgbaBytes = rgba,
+                isPlaceholder = false,
+            )
         } else {
-            generateMonogramPlaceholder(cacheKey, label)
+            val placeholder = getOrCreatePlaceholder(cacheKey, label)
+            RgbaIconBitmap(
+                key = placeholder.key,
+                width = placeholder.width,
+                height = placeholder.height,
+                rgbaBytes = placeholder.rgbaBytes,
+                isPlaceholder = false,
+            )
         }
         memoryCache[cacheKey] = iconBitmap
         return iconBitmap
     }
 
+    fun evictPackage(packageName: String) {
+        if (packageName.isBlank()) return
+        val needle = ":$packageName/"
+        val evictedKeys = memoryCache.keys.filter { it.contains(needle) }
+        for (k in evictedKeys) {
+            memoryCache.remove(k)
+            runCatching { diskFileFor(k).delete() }
+        }
+    }
+
     fun clearCaches() {
         memoryCache.clear()
+        placeholderCache.clear()
         runCatching { diskCacheDir.listFiles()?.forEach { it.delete() } }
     }
 
@@ -287,10 +364,15 @@ class IconPackAndRasterEngine(
         return bitmapToStraightRgbaBytes(bmp)
     }
 
-    private fun generateMonogramPlaceholder(key: String, label: String): RgbaIconBitmap {
+    private fun generateMonogramPlaceholder(
+        seedKey: String,
+        contentKey: String,
+        label: String,
+        isPlaceholder: Boolean,
+    ): RgbaIconBitmap {
         val bmp = Bitmap.createBitmap(iconPx, iconPx, Bitmap.Config.ARGB_8888)
         val canvas = Canvas(bmp)
-        val hueSeed = abs(key.hashCode())
+        val hueSeed = seedKey.hashCode() and 0x7FFFFFFF
         val palettes = arrayOf(
             intArrayOf(0xFF1A73E8.toInt(), 0xFF00C9B7.toInt()),
             intArrayOf(0xFF7B2FF7.toInt(), 0xFFF107A3.toInt()),
@@ -320,7 +402,13 @@ class IconPackAndRasterEngine(
         }
         val yPos = iconPx * 0.5f - (txtPaint.descent() + txtPaint.ascent()) * 0.5f
         canvas.drawText(initial, iconPx * 0.5f, yPos, txtPaint)
-        return RgbaIconBitmap(key, iconPx, iconPx, bitmapToStraightRgbaBytes(bmp))
+        return RgbaIconBitmap(
+            key = contentKey,
+            width = iconPx,
+            height = iconPx,
+            rgbaBytes = bitmapToStraightRgbaBytes(bmp),
+            isPlaceholder = isPlaceholder,
+        )
     }
 
     private fun bitmapToStraightRgbaBytes(bmp: Bitmap): ByteArray {

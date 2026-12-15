@@ -25,6 +25,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import dev.hadrosaur.iguanodonlauncher.badges.LauncherBadgeStore
 import dev.hadrosaur.iguanodonlauncher.data.AppRepository
+import dev.hadrosaur.iguanodonlauncher.data.IconWarmTarget
 import dev.hadrosaur.iguanodonlauncher.data.LauncherJsonCodec
 import dev.hadrosaur.iguanodonlauncher.data.LauncherStorage
 import dev.hadrosaur.iguanodonlauncher.model.AppCategory
@@ -171,9 +172,9 @@ class LauncherController(
         private set
 
     // Multi-page Home, Dock & Paged Drawer navigation state
-    var activeHomePage by mutableIntStateOf(0)
+    var activeHomePage by mutableIntStateOf(settings.defaultHomePage.coerceIn(0, (settings.pageCount - 1).coerceAtLeast(0)))
         private set
-    private var _continuousHomePage by mutableFloatStateOf(0f)
+    private var _continuousHomePage by mutableFloatStateOf(activeHomePage.toFloat())
     var continuousHomePage: Float
         get() = _continuousHomePage
         private set(value) {
@@ -252,13 +253,18 @@ class LauncherController(
             if (saved.schemaVersion < 6) {
                 migratedSettings = migratedSettings.seedPerModeShaderConfigs()
             }
+            if (saved.schemaVersion < 7) {
+                migratedSettings = migratedSettings.migratePreV7FrostRange()
+            }
             settings = migratedSettings
+            repository.activeIconPackPackage = migratedSettings.selectedIconPackPackage
             homeItems = saved.homeItems
             dockItems = saved.dockItems
             activeHomePage = migratedSettings.defaultHomePage.coerceIn(0, (migratedSettings.pageCount - 1).coerceAtLeast(0))
             _continuousHomePage = activeHomePage.toFloat()
             workspaceInitialized = true
-            if (saved.schemaVersion < 6) {
+            prewarmCurrentWorkspaceIcons()
+            if (saved.schemaVersion < 7) {
                 persistWorkspaceDebounced()
             }
         }
@@ -267,17 +273,34 @@ class LauncherController(
             repository.apps.collect { loadedApps ->
                 allApps = loadedApps
                 if (!workspaceInitialized && loadedApps.isNotEmpty()) {
+                    workspaceInitialized = true
                     val seeded = storage.buildInitialPixel11Workspace(loadedApps, settings)
+                    val initialHomePage = settings.defaultHomePage.coerceIn(0, (settings.pageCount - 1).coerceAtLeast(0))
+                    val (targets, _) = collectWorkspaceIconTargets(
+                        home = seeded.homeItems,
+                        dock = seeded.dockItems,
+                        targetHomePage = initialHomePage,
+                        targetDockPage = activeDockPage,
+                        appsSnapshot = loadedApps,
+                    )
+                    // Pre-rasterize initial workspace icons off the main thread before mounting homeItems/dockItems
+                    // so first launch renders real app icons immediately on its very first frame.
+                    kotlinx.coroutines.withContext(Dispatchers.IO) {
+                        repository.prewarmIconTargetsBlocking(targets, settings.selectedIconPackPackage)
+                    }
                     homeItems = seeded.homeItems
                     dockItems = seeded.dockItems
-                    workspaceInitialized = true
+                    onBoostRenderBurst(240L)
                     persistWorkspaceDebounced()
                 }
             }
         }
         scope.launch {
             repository.iconGeneration.collect { gen ->
-                iconGeneration = gen
+                if (iconGeneration != gen) {
+                    iconGeneration = gen
+                    onBoostRenderBurst(180L)
+                }
             }
         }
         scope.launch {
@@ -328,16 +351,88 @@ class LauncherController(
             ?: fallback
     }
 
+    private fun collectWorkspaceIconTargets(
+        home: List<HomeItem> = homeItems,
+        dock: List<DockItem> = dockItems,
+        targetHomePage: Int = activeHomePage,
+        targetDockPage: Int = activeDockPage,
+        appsSnapshot: List<AppEntry> = allApps,
+    ): Pair<List<IconWarmTarget>, Int> {
+        val seen = HashSet<String>()
+        val ordered = ArrayList<IconWarmTarget>(64)
+
+        fun resolveFallbackLabel(pkg: String, act: String, custom: String?): String {
+            if (!custom.isNullOrBlank()) return custom
+            val match = appsSnapshot.firstOrNull {
+                it.packageName == pkg && (act.isBlank() || it.activityName == act)
+            } ?: appsSnapshot.firstOrNull { it.packageName == pkg }
+            return displayLabelFor(pkg, act, match?.label ?: pkg.substringAfterLast('.').ifBlank { "A" })
+        }
+
+        fun addTarget(pkg: String, act: String, customLabel: String? = null) {
+            if (pkg.isBlank()) return
+            if (seen.add("$pkg/$act")) {
+                ordered.add(IconWarmTarget(pkg, act, resolveFallbackLabel(pkg, act, customLabel)))
+            }
+        }
+
+        fun addDockItem(di: DockItem) {
+            when (di) {
+                is DockItem.DockAppItem -> addTarget(di.packageName, di.activityName, di.customLabel)
+                is DockItem.DockFolderItem -> di.members.forEach { m -> addTarget(m.packageName, m.activityName, m.customLabel) }
+            }
+        }
+
+        fun addHomeItem(hi: HomeItem) {
+            when (hi) {
+                is HomeItem.AppShortcutItem -> addTarget(hi.packageName, hi.activityName, hi.customLabel)
+                is HomeItem.FolderItem -> hi.members.forEach { m -> addTarget(m.packageName, m.activityName, m.customLabel) }
+                is HomeItem.WidgetItem -> {}
+            }
+        }
+
+        // 1. Visible dock page + visible home page first
+        dock.filter { it.dockPage == targetDockPage }.forEach(::addDockItem)
+        home.filter { it.page == targetHomePage }.forEach(::addHomeItem)
+        val priorityCount = ordered.size
+
+        // 2. Remaining dock & home pages (nearest pages first)
+        dock.filter { it.dockPage != targetDockPage }.forEach(::addDockItem)
+        home.filter { it.page != targetHomePage }
+            .sortedBy { abs(it.page - targetHomePage) }
+            .forEach(::addHomeItem)
+
+        return ordered to priorityCount
+    }
+
+    private fun prewarmCurrentWorkspaceIcons() {
+        val (targets, priorityCount) = collectWorkspaceIconTargets()
+        repository.prewarmIconTargetsAsync(
+            targets = targets,
+            priorityCount = priorityCount,
+            iconPackPackage = settings.selectedIconPackPackage,
+        )
+    }
+
     fun getIconBitmap(packageName: String, activityName: String, label: String): RgbaIconBitmap {
         // Touching iconGeneration ensures Compose recomposes once background RGBA icon pre-warming completes
         @Suppress("UNUSED_VARIABLE")
         val gen = iconGeneration
-        return repository.iconEngine.getCachedIconOrPlaceholder(
+        val bmp = repository.iconEngine.getCachedIconOrPlaceholder(
             packageName = packageName,
             activityName = activityName,
             label = label,
             iconPackPackage = settings.selectedIconPackPackage,
         )
+        if (bmp.isPlaceholder && packageName.isNotBlank()) {
+            repository.requestIconLoadAsync(
+                packageName = packageName,
+                activityName = activityName,
+                label = label,
+                iconPackPackage = settings.selectedIconPackPackage,
+            )
+        }
+        return bmp
     }
 
     fun badgeCountFor(packageName: String): Int {
@@ -1141,7 +1236,8 @@ class LauncherController(
             activeDockPage = (next.dockPages - 1).coerceAtLeast(0)
         }
         if (prev.selectedIconPackPackage != next.selectedIconPackPackage) {
-            repository.refreshIconsForPack(next.selectedIconPackPackage)
+            val (targets, _) = collectWorkspaceIconTargets()
+            repository.refreshIconsForPack(next.selectedIconPackPackage, priorityTargets = targets)
         }
         onSettingsApplied(next)
         onBoostRenderBurst(280L)
@@ -1556,7 +1652,8 @@ class LauncherController(
         continuousHomePage = activeHomePage.toFloat()
         activeDockPage = 0
         onSettingsApplied(restoredSettings)
-        repository.refreshIconsForPack(restoredSettings.selectedIconPackPackage)
+        val (targets, _) = collectWorkspaceIconTargets()
+        repository.refreshIconsForPack(restoredSettings.selectedIconPackPackage, priorityTargets = targets)
         persistWorkspaceImmediate()
         overlayState = OverlayState.None
         showToastBanner("Restored Iguanodon Launcher Backup!")
@@ -1564,14 +1661,22 @@ class LauncherController(
     }
 
     fun resetToDefaultPixel11Workspace() {
+        val prevPack = settings.selectedIconPackPackage
         val fresh = storage.buildInitialPixel11Workspace(allApps, LauncherSettings())
         settings = fresh.settings
         homeItems = fresh.homeItems
         dockItems = fresh.dockItems
-        activeHomePage = 0
-        continuousHomePage = 0f
+        activeHomePage = fresh.settings.defaultHomePage.coerceIn(0, (fresh.settings.pageCount - 1).coerceAtLeast(0))
+        continuousHomePage = activeHomePage.toFloat()
         activeDockPage = 0
         onSettingsApplied(fresh.settings)
+        if (prevPack != fresh.settings.selectedIconPackPackage) {
+            val (targets, _) = collectWorkspaceIconTargets()
+            repository.refreshIconsForPack(fresh.settings.selectedIconPackPackage, priorityTargets = targets)
+        } else {
+            repository.activeIconPackPackage = fresh.settings.selectedIconPackPackage
+            prewarmCurrentWorkspaceIcons()
+        }
         persistWorkspaceImmediate()
         overlayState = OverlayState.None
         showToastBanner("Reset to Pixel 11 Default Workspace")

@@ -90,6 +90,7 @@ class RgbaIconBitmap(
     val width: Int,
     val height: Int,
     val rgbaBytes: ByteArray,
+    val isPlaceholder: Boolean = false,
 )
 
 @Serializable
@@ -939,7 +940,7 @@ data class LauncherSettings(
     val homeRows: Int = 5,
     val homeCols: Int = 5,
     val pageCount: Int = 3,
-    val defaultHomePage: Int = 0,
+    val defaultHomePage: Int = 1,
     val freeformPlacement: Boolean = true,
     val showAtAGlanceClock: Boolean = true,
 
@@ -947,7 +948,7 @@ data class LauncherSettings(
     val dockEnabled: Boolean = true,
     val dockShowBorder: Boolean = true,
     val dockSlots: Int = 5,
-    val dockPages: Int = 2,
+    val dockPages: Int = 1,
     val dockGlassAlpha: Float = 0.36f,
 
     // Icons, Shapes, Effects, Packs & Typography
@@ -981,12 +982,24 @@ data class LauncherSettings(
     val surfaceGlassAlpha: Float = 0.34f,
     val drawerScrimAlpha: Float = 0.76f,
     val luminosityIntensity: Float = 0.72f,
-    /** Intensity of glass surface border glow shaders (search/dock/folders sheets, glowbar, smoke & fire borders). */
+    /** Intensity (primarily opacity/transparency) of glass surface border glow shaders. */
     val glowIntensity: Float = 0.45f,
     val borderGlowIntensities: Map<BorderGlowMode, Float> = emptyMap(),
-    /** Intensity of per-icon & per-folder shader effects (Rising Smoke, Ember Fire, Candlelight, Aura, Frost). */
+    /** Exterior & interior reach/distance of glass surface border glow shaders and Iguanodon theme control flames (`0.50f` = standard reach). */
+    val borderGlowDistance: Float = 0.50f,
+    val borderGlowDistances: Map<BorderGlowMode, Float> = emptyMap(),
+    /** Thermal & highlight brightness of glass surface border glow shaders and Iguanodon theme control flames (`0.10f` = embers, `0.50f` = flame tongue, `1.0f` = bonfire). */
+    val borderGlowBrightness: Float = 0.50f,
+    val borderGlowBrightnesses: Map<BorderGlowMode, Float> = emptyMap(),
+    /** Intensity (primarily opacity/transparency) of per-icon & per-folder shader effects. */
     val iconEffectIntensity: Float = 0.45f,
     val iconEffectIntensities: Map<IconEffectPreset, Float> = emptyMap(),
+    /** Exterior & interior reach/distance of per-icon & per-folder shader effects (`0.50f` = middle / standard reach). */
+    val iconEffectDistance: Float = 0.50f,
+    val iconEffectDistances: Map<IconEffectPreset, Float> = emptyMap(),
+    /** Thermal & highlight brightness of per-icon & per-folder shader effects (`0.10f` = embers, `0.50f` = flame tongue, `1.0f` = bonfire). */
+    val iconEffectBrightness: Float = 0.50f,
+    val iconEffectBrightnesses: Map<IconEffectPreset, Float> = emptyMap(),
     val borderGlowMode: BorderGlowMode = BorderGlowMode.SubtleGlass,
 
     // Screen Transitions & Physics
@@ -1060,19 +1073,38 @@ data class LauncherSettings(
         )
     }
 
-    /** Switches [iconEffect] to [next], saving the previous preset's intensity and restoring [next]'s saved value. */
+    /** Switches [iconEffect] to [next], saving the previous preset's intensity, distance & brightness and restoring [next]'s saved values. */
     fun withIconEffect(next: IconEffectPreset): LauncherSettings {
         if (next == iconEffect) return this
-        val (restored, updatedMap) = switchPresetIntensity(
+        val (restoredInt, updatedIntMap) = switchPresetScalar(
             currentKey = iconEffect,
             nextKey = next,
             currentVal = iconEffectIntensity,
             savedMap = iconEffectIntensities,
+            defaultVal = DEFAULT_EFFECT_INTENSITY,
+        )
+        val (restoredDist, updatedDistMap) = switchPresetScalar(
+            currentKey = iconEffect,
+            nextKey = next,
+            currentVal = iconEffectDistance,
+            savedMap = iconEffectDistances,
+            defaultVal = DEFAULT_EFFECT_DISTANCE,
+        )
+        val (restoredBright, updatedBrightMap) = switchPresetScalar(
+            currentKey = iconEffect,
+            nextKey = next,
+            currentVal = iconEffectBrightness,
+            savedMap = iconEffectBrightnesses,
+            defaultVal = DEFAULT_EFFECT_DISTANCE,
         )
         return copy(
             iconEffect = next,
-            iconEffectIntensity = restored,
-            iconEffectIntensities = updatedMap,
+            iconEffectIntensity = restoredInt,
+            iconEffectIntensities = updatedIntMap,
+            iconEffectDistance = restoredDist,
+            iconEffectDistances = updatedDistMap,
+            iconEffectBrightness = restoredBright,
+            iconEffectBrightnesses = updatedBrightMap,
         )
     }
 
@@ -1085,19 +1117,56 @@ data class LauncherSettings(
         )
     }
 
-    /** Switches [borderGlowMode] to [next], saving the previous mode's intensity and restoring [next]'s saved value. */
+    /** Updates [iconEffectDistance] for the active [iconEffect] and stores it in [iconEffectDistances]. */
+    fun withIconEffectDistance(distance: Float): LauncherSettings {
+        val clamped = distance.coerceIn(0.10f, 1.0f)
+        return copy(
+            iconEffectDistance = clamped,
+            iconEffectDistances = iconEffectDistances + (iconEffect to clamped),
+        )
+    }
+
+    /** Updates [iconEffectBrightness] for the active [iconEffect] and stores it in [iconEffectBrightnesses]. */
+    fun withIconEffectBrightness(brightness: Float): LauncherSettings {
+        val clamped = brightness.coerceIn(0.10f, 1.0f)
+        return copy(
+            iconEffectBrightness = clamped,
+            iconEffectBrightnesses = iconEffectBrightnesses + (iconEffect to clamped),
+        )
+    }
+
+    /** Switches [borderGlowMode] to [next], saving the previous mode's intensity, distance & brightness and restoring [next]'s saved values. */
     fun withBorderGlowMode(next: BorderGlowMode): LauncherSettings {
         if (next == borderGlowMode) return this
-        val (restored, updatedMap) = switchPresetIntensity(
+        val (restoredInt, updatedIntMap) = switchPresetScalar(
             currentKey = borderGlowMode,
             nextKey = next,
             currentVal = glowIntensity,
             savedMap = borderGlowIntensities,
+            defaultVal = DEFAULT_EFFECT_INTENSITY,
+        )
+        val (restoredDist, updatedDistMap) = switchPresetScalar(
+            currentKey = borderGlowMode,
+            nextKey = next,
+            currentVal = borderGlowDistance,
+            savedMap = borderGlowDistances,
+            defaultVal = DEFAULT_EFFECT_DISTANCE,
+        )
+        val (restoredBright, updatedBrightMap) = switchPresetScalar(
+            currentKey = borderGlowMode,
+            nextKey = next,
+            currentVal = borderGlowBrightness,
+            savedMap = borderGlowBrightnesses,
+            defaultVal = DEFAULT_EFFECT_DISTANCE,
         )
         return copy(
             borderGlowMode = next,
-            glowIntensity = restored,
-            borderGlowIntensities = updatedMap,
+            glowIntensity = restoredInt,
+            borderGlowIntensities = updatedIntMap,
+            borderGlowDistance = restoredDist,
+            borderGlowDistances = updatedDistMap,
+            borderGlowBrightness = restoredBright,
+            borderGlowBrightnesses = updatedBrightMap,
         )
     }
 
@@ -1110,7 +1179,25 @@ data class LauncherSettings(
         )
     }
 
-    /** Ensures the active modes' scalar settings are recorded in their respective per-mode maps (used for pre-v6 migrations). */
+    /** Updates [borderGlowDistance] for the active [borderGlowMode] and stores it in [borderGlowDistances]. */
+    fun withBorderGlowDistance(distance: Float): LauncherSettings {
+        val clamped = distance.coerceIn(0.10f, 1.0f)
+        return copy(
+            borderGlowDistance = clamped,
+            borderGlowDistances = borderGlowDistances + (borderGlowMode to clamped),
+        )
+    }
+
+    /** Updates [borderGlowBrightness] for the active [borderGlowMode] and stores it in [borderGlowBrightnesses]. */
+    fun withBorderGlowBrightness(brightness: Float): LauncherSettings {
+        val clamped = brightness.coerceIn(0.10f, 1.0f)
+        return copy(
+            borderGlowBrightness = clamped,
+            borderGlowBrightnesses = borderGlowBrightnesses + (borderGlowMode to clamped),
+        )
+    }
+
+    /** Ensures the active modes' scalar settings are recorded in their respective per-mode maps (used for pre-v7 migrations). */
     fun seedPerModeShaderConfigs(): LauncherSettings {
         val nextGlobal = if (globalShader in globalShaderConfigs) {
             globalShaderConfigs
@@ -1129,29 +1216,74 @@ data class LauncherSettings(
         } else {
             iconEffectIntensities + (iconEffect to iconEffectIntensity)
         }
+        val nextIconDist = if (iconEffect in iconEffectDistances) {
+            iconEffectDistances
+        } else {
+            iconEffectDistances + (iconEffect to iconEffectDistance)
+        }
+        val nextIconBright = if (iconEffect in iconEffectBrightnesses) {
+            iconEffectBrightnesses
+        } else {
+            iconEffectBrightnesses + (iconEffect to iconEffectBrightness)
+        }
         val nextBorder = if (borderGlowMode in borderGlowIntensities) {
             borderGlowIntensities
         } else {
             borderGlowIntensities + (borderGlowMode to glowIntensity)
         }
+        val nextBorderDist = if (borderGlowMode in borderGlowDistances) {
+            borderGlowDistances
+        } else {
+            borderGlowDistances + (borderGlowMode to borderGlowDistance)
+        }
+        val nextBorderBright = if (borderGlowMode in borderGlowBrightnesses) {
+            borderGlowBrightnesses
+        } else {
+            borderGlowBrightnesses + (borderGlowMode to borderGlowBrightness)
+        }
         return copy(
             globalShaderConfigs = nextGlobal,
             iconEffectIntensities = nextIcon,
+            iconEffectDistances = nextIconDist,
+            iconEffectBrightnesses = nextIconBright,
             borderGlowIntensities = nextBorder,
+            borderGlowDistances = nextBorderDist,
+            borderGlowBrightnesses = nextBorderBright,
         )
+    }
+
+    /** Migrates pre-v7 Frost intensity so the previous 100% max sits right at the 50% midpoint of the expanded range. */
+    fun migratePreV7FrostRange(): LauncherSettings {
+        val migratedMap = if (IconEffectPreset.FrostCrystal in iconEffectIntensities) {
+            val prev = iconEffectIntensities.getValue(IconEffectPreset.FrostCrystal)
+            iconEffectIntensities + (IconEffectPreset.FrostCrystal to (prev * 0.50f).coerceIn(0.10f, 1.0f))
+        } else {
+            iconEffectIntensities
+        }
+        val migratedActiveInt = if (iconEffect == IconEffectPreset.FrostCrystal) {
+            (iconEffectIntensity * 0.50f).coerceIn(0.10f, 1.0f)
+        } else {
+            iconEffectIntensity
+        }
+        return copy(
+            iconEffectIntensity = migratedActiveInt,
+            iconEffectIntensities = migratedMap,
+        ).seedPerModeShaderConfigs()
     }
 
     companion object {
         private const val DEFAULT_EFFECT_INTENSITY = 0.45f
+        private const val DEFAULT_EFFECT_DISTANCE = 0.50f
 
-        private fun <K> switchPresetIntensity(
+        private fun <K> switchPresetScalar(
             currentKey: K,
             nextKey: K,
             currentVal: Float,
             savedMap: Map<K, Float>,
+            defaultVal: Float,
         ): Pair<Float, Map<K, Float>> {
             val savedCurrent = savedMap + (currentKey to currentVal)
-            val restored = savedCurrent[nextKey] ?: DEFAULT_EFFECT_INTENSITY
+            val restored = savedCurrent[nextKey] ?: defaultVal
             return restored to (savedCurrent + (nextKey to restored))
         }
 
@@ -1171,7 +1303,7 @@ data class LauncherSettings(
  */
 @Serializable
 data class LauncherBackupPayload(
-    val schemaVersion: Int = 6,
+    val schemaVersion: Int = 7,
     val appId: String = "dev.hadrosaur.iguanodonlauncher",
     val launcherVersionCode: Int = 1,
     val exportedAtEpochMs: Long = 0L,

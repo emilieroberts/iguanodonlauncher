@@ -18,6 +18,7 @@
 package dev.hadrosaur.iguanodonlauncher.ui
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
@@ -95,6 +96,11 @@ fun IguanodonLauncherRoot(
         darkTheme = settings.darkMode,
         fontScale = settings.fontScale,
     ) {
+        CompositionLocalProvider(
+            LocalLauncherBorderGlowDistance provides settings.borderGlowDistance,
+            LocalLauncherBorderGlowIntensity provides settings.glowIntensity,
+            LocalLauncherBorderGlowBrightness provides settings.borderGlowBrightness,
+        ) {
         val session = LocalIguanodonSession.current
         val vw = (session?.viewportWidth ?: 540).toFloat()
         val vh = (session?.viewportHeight ?: 1160).toFloat()
@@ -432,6 +438,7 @@ fun IguanodonLauncherRoot(
                     }
                 }
             }
+        }
         }
     }
 }

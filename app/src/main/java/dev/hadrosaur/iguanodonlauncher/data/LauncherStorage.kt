@@ -132,30 +132,32 @@ class LauncherStorage(context: Context) {
             usedDock.add(app.componentKey)
         }
 
-        // Populate Dock Page 2 with quick tools (Settings, Files, Calculator, Clock, Calendar)
-        val remainingForDock2 = installedApps.filterNot { usedDock.contains(it.componentKey) }
-            .sortedByDescending {
-                val s = "${it.packageName} ${it.label}".lowercase()
-                when {
-                    s.contains("settings") -> 5
-                    s.contains("clock") || s.contains("deskclock") -> 4
-                    s.contains("calculator") -> 3
-                    s.contains("files") || s.contains("documents") -> 2
-                    else -> 0
+        // Populate Dock Page 2 only when multi-page dock is enabled
+        if (settings.dockPages >= 2) {
+            val remainingForDock2 = installedApps.filterNot { usedDock.contains(it.componentKey) }
+                .sortedByDescending {
+                    val s = "${it.packageName} ${it.label}".lowercase()
+                    when {
+                        s.contains("settings") -> 5
+                        s.contains("clock") || s.contains("deskclock") -> 4
+                        s.contains("calculator") -> 3
+                        s.contains("files") || s.contains("documents") -> 2
+                        else -> 0
+                    }
                 }
-            }
-            .take(settings.dockSlots)
+                .take(settings.dockSlots)
 
-        remainingForDock2.forEachIndexed { slot, app ->
-            dockItems.add(
-                DockItem.DockAppItem(
-                    id = "dock_1_$slot",
-                    dockPage = 1,
-                    slot = slot,
-                    packageName = app.packageName,
-                    activityName = app.activityName,
-                ),
-            )
+            remainingForDock2.forEachIndexed { slot, app ->
+                dockItems.add(
+                    DockItem.DockAppItem(
+                        id = "dock_1_$slot",
+                        dockPage = 1,
+                        slot = slot,
+                        packageName = app.packageName,
+                        activityName = app.activityName,
+                    ),
+                )
+            }
         }
 
         val homeItems = ArrayList<HomeItem>()

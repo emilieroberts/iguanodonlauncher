@@ -10,7 +10,7 @@ export ANDROID_HOME="${ANDROID_HOME:-$HOME/Android/Sdk}"
 export PATH="${PATH}:${ANDROID_HOME}/platform-tools"
 
 echo "=================================================================="
-echo " 🦖 Iguanodon Launcher (dev.hadrosaur.iguanodonlauncher v1)"
+echo " 🦖 Iguanodon Launcher (dev.hadrosaur.iguanodonlauncher)"
 echo "    Building SDK 37 Vulkan 1.3 APK & Deploying via ADB"
 echo "=================================================================="
 
@@ -22,7 +22,7 @@ echo "[+] Built SDK 37 APK: ${APK_PATH}"
 
 SERIAL="$(adb devices | awk 'NR>1 && $2=="device" {print $1}' | head -n1 || true)"
 if [[ -z "${SERIAL}" ]]; then
-    echo "[!] No connected Android device detected over adb. Connect your Pixel 11 and re-run."
+    echo "[!] No connected Android device detected over adb. Connect your Android device and re-run."
     exit 0
 fi
 

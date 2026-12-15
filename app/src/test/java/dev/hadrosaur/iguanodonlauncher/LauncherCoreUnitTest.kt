@@ -21,6 +21,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import dev.hadrosaur.iguanodonlauncher.data.AppFilterXmlParser
+import dev.hadrosaur.iguanodonlauncher.data.IconPackAndRasterEngine
 import dev.hadrosaur.iguanodonlauncher.data.LauncherJsonCodec
 import dev.hadrosaur.iguanodonlauncher.model.AppCategory
 import dev.hadrosaur.iguanodonlauncher.model.AppEntry
@@ -37,6 +38,7 @@ import dev.hadrosaur.iguanodonlauncher.model.IconShapePreset
 import dev.hadrosaur.iguanodonlauncher.model.JellyfishColorPreset
 import dev.hadrosaur.iguanodonlauncher.model.LauncherBackupPayload
 import dev.hadrosaur.iguanodonlauncher.model.LauncherSettings
+import dev.hadrosaur.iguanodonlauncher.model.RgbaIconBitmap
 import dev.hadrosaur.iguanodonlauncher.model.ScreenTransitionEffect
 import dev.hadrosaur.iguanodonlauncher.model.WallpaperScrollMode
 import dev.hadrosaur.iguanodonlauncher.model.computePageTransform
@@ -93,6 +95,7 @@ import iguanodon.compose.sp
 import iguanodon.compose.translucentJellyfishOverlay
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
@@ -1518,7 +1521,7 @@ class LauncherCoreUnitTest {
         )
         val decoded = LauncherJsonCodec.decodeBackup(LauncherJsonCodec.encodeBackup(LauncherBackupPayload(settings = jellySt)))
         assertNotNull(decoded)
-        assertEquals(6, decoded!!.schemaVersion)
+        assertEquals(7, decoded!!.schemaVersion)
         assertTrue(decoded.settings.wallpaperJellyfishEnabled)
         assertEquals(0.84f, decoded.settings.wallpaperJellyfishIntensity, 0.001f)
         assertEquals(JellyfishColorPreset.ElectricMagenta, decoded.settings.jellyfishColorPreset)
@@ -2214,7 +2217,7 @@ class LauncherCoreUnitTest {
             dev.hadrosaur.iguanodonlauncher.model.GestureAction.None,
             defaultSettings.gestureBindings[dev.hadrosaur.iguanodonlauncher.model.GestureType.HomeButtonOnHome],
         )
-        assertEquals(6, LauncherBackupPayload().schemaVersion)
+        assertEquals(7, LauncherBackupPayload().schemaVersion)
 
         // Roundtrip showSearchOnHomeButton = true via JSON backup/restore
         val optedIn = LauncherBackupPayload(settings = defaultSettings.copy(showSearchOnHomeButton = true))
@@ -2571,6 +2574,624 @@ class LauncherCoreUnitTest {
                 "Page 0 flock must lazy-evict once >= 2 screens away and lazy-reload fresh upon return",
                 pixelDiffCount(page0BeforeSwipe, page0AfterTwoScreenEviction) > 400,
             )
+        } finally {
+            host.dispose()
+            session.close()
+        }
+    }
+
+    @Test
+    fun firstInstallDefaultsToSingleDockPageAndThreeHomeScreensWithMiddleDefault() {
+        val defaults = LauncherSettings()
+        assertEquals(3, defaults.pageCount)
+        assertEquals(1, defaults.defaultHomePage)
+        assertEquals(1, defaults.dockPages)
+    }
+
+    @Test
+    fun placeholderAndRasterizedIconsHaveDistinctContentKeysAndUpdateMountedHomeIconInPlace() {
+        val cacheKey = IconPackAndRasterEngine.buildCacheKey(
+            packageName = "com.example.camera",
+            activityName = "com.example.camera.MainActivity",
+            iconPackPackage = null,
+        )
+        assertEquals("system:com.example.camera/com.example.camera.MainActivity", cacheKey)
+
+        val iconPx = 64
+        val placeholderBytes = ByteArray(iconPx * iconPx * 4) { idx ->
+            when (idx % 4) {
+                0 -> 0xE0.toByte() // R (crimson placeholder)
+                1 -> 0x20.toByte() // G
+                2 -> 0x30.toByte() // B
+                else -> 0xFF.toByte()
+            }
+        }
+        val realIconBytes = ByteArray(iconPx * iconPx * 4) { idx ->
+            when (idx % 4) {
+                0 -> 0x10.toByte() // R
+                1 -> 0xE8.toByte() // G (emerald rasterized icon)
+                2 -> 0x58.toByte() // B
+                else -> 0xFF.toByte()
+            }
+        }
+        val updatedIconBytes = ByteArray(iconPx * iconPx * 4) { idx ->
+            when (idx % 4) {
+                0 -> 0x20.toByte()
+                1 -> 0x60.toByte()
+                2 -> 0xF0.toByte()
+                else -> 0xFF.toByte()
+            }
+        }
+
+        val placeholderKey = IconPackAndRasterEngine.buildPlaceholderContentKey(cacheKey, "Camera")
+        val rasterKey = IconPackAndRasterEngine.buildRasterContentKey(cacheKey, realIconBytes)
+        val updatedRasterKey = IconPackAndRasterEngine.buildRasterContentKey(cacheKey, updatedIconBytes)
+
+        assertNotEquals(
+            "Placeholder contentKey must never collide with real rasterized icon contentKey",
+            placeholderKey,
+            rasterKey,
+        )
+        assertNotEquals(
+            "Updated icon pixels for the same component must produce a new contentKey",
+            rasterKey,
+            updatedRasterKey,
+        )
+
+        if (!IguanodonNativeBridge.isNativeLoaded) return
+
+        val placeholderBmp = RgbaIconBitmap(placeholderKey, iconPx, iconPx, placeholderBytes, isPlaceholder = true)
+        val realBmp = RgbaIconBitmap(rasterKey, iconPx, iconPx, realIconBytes, isPlaceholder = false)
+
+        val vw = 200
+        val vh = 200
+        val session = IguanodonSession(vw.toFloat(), vh.toFloat())
+        val host = IguanodonCompositionHost(session)
+        try {
+            var activeBitmap by mutableStateOf(placeholderBmp)
+
+            host.setContent {
+                MaterialExpressiveTheme(
+                    themeId = resolveIguanodonThemeId(LauncherSettings().themeIdName),
+                    darkTheme = true,
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .size(vw.dp, vh.dp)
+                            .background(Color(0xFF000000)),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        RgbaImage(
+                            width = activeBitmap.width,
+                            height = activeBitmap.height,
+                            rgbaBytes = activeBitmap.rgbaBytes,
+                            contentKey = activeBitmap.key,
+                            cornerRadius = 16.dp,
+                            sheenIntensity = 0f,
+                            modifier = Modifier.size(96.dp),
+                        )
+                    }
+                }
+            }
+
+            // Frame 1: Home Screen mounts while icon is still a placeholder
+            host.doFrame(16_000_000L)
+            val frame1 = ByteArray(vw * vh * 4)
+            session.renderFrame(0.016f, frame1)
+            val centerIdx = ((vh / 2) * vw + (vw / 2)) * 4
+            val r1 = frame1[centerIdx].toInt() and 0xFF
+            val g1 = frame1[centerIdx + 1].toInt() and 0xFF
+            assertTrue("Initial placeholder frame should be red-dominant (r=$r1, g=$g1)", r1 > g1 + 80)
+
+            // Frame 2: Background rasterization completes; recompose in place WITHOUT unmounting Home Screen
+            activeBitmap = realBmp
+            host.doFrame(32_000_000L)
+            val frame2 = ByteArray(vw * vh * 4)
+            session.renderFrame(0.016f, frame2)
+            val r2 = frame2[centerIdx].toInt() and 0xFF
+            val g2 = frame2[centerIdx + 1].toInt() and 0xFF
+            assertTrue(
+                "Mounted Home Screen icon must update in place to real rasterized icon without opening/closing App Drawer (r=$r2, g=$g2)",
+                g2 > r2 + 80,
+            )
+        } finally {
+            host.dispose()
+            session.close()
+        }
+    }
+
+    @Test
+    fun vulkanFrostExpandedRangeAndCalmerSmokierFireWorkEndToEnd() {
+        // 1. Per-preset IconEffectDistance + pre-v7 Frost 100% -> 50% midpoint migration
+        var st = LauncherSettings()
+            .withIconEffect(IconEffectPreset.FrostCrystal)
+            .withIconEffectIntensity(1.00f)
+            .withIconEffectDistance(0.95f)
+            .withIconEffect(IconEffectPreset.VolcanicFire)
+        assertEquals(0.45f, st.iconEffectIntensity, 0.001f)
+        assertEquals(0.50f, st.iconEffectDistance, 0.001f)
+        st = st.withIconEffectDistance(0.70f)
+            .withIconEffect(IconEffectPreset.FrostCrystal)
+        assertEquals(1.00f, st.iconEffectIntensity, 0.001f)
+        assertEquals(0.95f, st.iconEffectDistance, 0.001f)
+
+        val migratedPreV7 = LauncherSettings(
+            iconEffect = IconEffectPreset.FrostCrystal,
+            iconEffectIntensity = 1.00f,
+            iconEffectIntensities = mapOf(
+                IconEffectPreset.FrostCrystal to 1.00f,
+                IconEffectPreset.VolcanicFire to 0.80f,
+            ),
+        ).migratePreV7FrostRange()
+        assertEquals(0.50f, migratedPreV7.iconEffectIntensity, 0.001f)
+        assertEquals(0.50f, migratedPreV7.iconEffectDistance, 0.001f)
+        assertEquals(0.80f, migratedPreV7.withIconEffect(IconEffectPreset.VolcanicFire).iconEffectIntensity, 0.001f)
+
+        if (!IguanodonNativeBridge.isNativeLoaded) return
+
+        // 2. Vulkan GPU verification of Frost mid vs max distance/intensity & Fire extended smoke plume
+        val vw = 360
+        val vh = 320
+        val iconBytes = ByteArray(64 * 64 * 4).also { arr ->
+            for (i in 0 until 64 * 64) {
+                arr[i * 4] = 40
+                arr[i * 4 + 1] = 75
+                arr[i * 4 + 2] = 120
+                arr[i * 4 + 3] = 255.toByte()
+            }
+        }
+        val session = IguanodonSession(vw.toFloat(), vh.toFloat())
+        session.setTransparentBackdrop(true)
+        val host = IguanodonCompositionHost(session)
+        try {
+            var frostGlow by mutableStateOf(0.50f)
+            var frostDist by mutableStateOf(0.50f)
+            var fireGlow by mutableStateOf(0.85f)
+            var fireDist by mutableStateOf(0.60f)
+
+            host.setContent {
+                MaterialExpressiveTheme(
+                    themeId = resolveIguanodonThemeId(LauncherSettings().themeIdName),
+                    darkTheme = true,
+                ) {
+                    Box(modifier = Modifier.size(vw.dp, vh.dp)) {
+                        // Frost icon at (60, 180), size 64x64 (top edge y=180)
+                        Box(
+                            modifier = Modifier
+                                .size(64.dp)
+                                .graphicsTransform(offsetXDp = 60f, offsetYDp = 180f),
+                        ) {
+                            RgbaImage(
+                                width = 64,
+                                height = 64,
+                                rgbaBytes = iconBytes,
+                                contentKey = "frost_verify",
+                                cornerRadius = 18.dp,
+                                shapeExponentP = 3.8f,
+                                sheenIntensity = 0.16f,
+                                borderEffectCode = IconEffectPreset.FrostCrystal.borderEffectCode,
+                                glowIntensity = frostGlow,
+                                effectDistance = frostDist,
+                                modifier = Modifier.size(64.dp),
+                            )
+                        }
+                        // Fire icon at (220, 180), size 64x64 (top edge y=180)
+                        Box(
+                            modifier = Modifier
+                                .size(64.dp)
+                                .graphicsTransform(offsetXDp = 220f, offsetYDp = 180f),
+                        ) {
+                            RgbaImage(
+                                width = 64,
+                                height = 64,
+                                rgbaBytes = iconBytes,
+                                contentKey = "fire_verify",
+                                cornerRadius = 18.dp,
+                                shapeExponentP = 3.8f,
+                                sheenIntensity = 0.16f,
+                                borderEffectCode = IconEffectPreset.VolcanicFire.borderEffectCode,
+                                glowIntensity = fireGlow,
+                                effectDistance = fireDist,
+                                modifier = Modifier.size(64.dp),
+                            )
+                        }
+                    }
+                }
+            }
+
+            fun render(dt: Float): ByteArray {
+                host.doFrame(16_000_000L)
+                val out = ByteArray(vw * vh * 4)
+                session.renderFrame(dt, out)
+                return out
+            }
+
+            val midRgba = render(0.8f)
+            frostGlow = 1.00f
+            frostDist = 1.00f
+            fireDist = 1.00f
+            val maxRgba = render(0.0f)
+
+            // Frost outer band 22..38px above icon top (y = 142..158, x = 64..120) must light up strongly at max!
+            var midOuterFrostPixels = 0
+            var maxOuterFrostPixels = 0
+            var midFrostTotalAlpha = 0L
+            var maxFrostTotalAlpha = 0L
+            for (py in 140..178) {
+                for (px in 52..132) {
+                    val i = (py * vw + px) * 4 + 3
+                    val ma = midRgba[i].toInt() and 0xFF
+                    val xa = maxRgba[i].toInt() and 0xFF
+                    midFrostTotalAlpha += ma
+                    maxFrostTotalAlpha += xa
+                    if (py <= 158) {
+                        if (ma >= 12) midOuterFrostPixels++
+                        if (xa >= 18) maxOuterFrostPixels++
+                    }
+                }
+            }
+            assertEquals("Midpoint frost (50%) must stay within the classic ~18px halo", 0, midOuterFrostPixels)
+            assertTrue(
+                "Max frost (100% distance & intensity) must extend brightly into 22..38px outer halo (got $maxOuterFrostPixels px)",
+                maxOuterFrostPixels > 220,
+            )
+            assertTrue(
+                "Max frost must deliver >2.4x total exterior alpha vs midpoint ($maxFrostTotalAlpha vs $midFrostTotalAlpha)",
+                maxFrostTotalAlpha > (midFrostTotalAlpha * 24) / 10,
+            )
+
+            // Fire smoke band 52..80px above fire icon top edge y=180 at 100% max distance (former 40% reach: y = 100..128, x = 212..292)
+            var smokePlumePixels = 0
+            for (py in 100..128) {
+                for (px in 212..292) {
+                    val a = maxRgba[(py * vw + px) * 4 + 3].toInt() and 0xFF
+                    if (a >= 12) smokePlumePixels++
+                }
+            }
+            assertTrue(
+                "Max-distance Fire (former 40% setting) must emit visible rising smoke 52..80px above icon top edge (got $smokePlumePixels px)",
+                smokePlumePixels > 180,
+            )
+
+            // Verify rapid varied flame-edge activity across consecutive 120ms steps while overall glow remains cohesive
+            val f0 = maxRgba
+            val f1 = render(0.12f)
+            val f2 = render(0.12f)
+            val f3 = render(0.12f)
+            var edgeDeltaSum = 0L
+            for (py in 126..176) {
+                for (px in 210..294) {
+                    val i = (py * vw + px) * 4
+                    val r0 = f0[i].toInt() and 0xFF
+                    val r1 = f1[i].toInt() and 0xFF
+                    edgeDeltaSum += kotlin.math.abs(r1 - r0)
+                }
+            }
+            assertTrue("Flame tongue edges must dance rapidly over 120ms (edgeDeltaSum=$edgeDeltaSum)", edgeDeltaSum > 12_000L)
+
+            val artifactDir = optionalTestArtifactDir()
+            if (artifactDir != null) {
+                val frames = listOf(f0, f1, f2, f3)
+                val stripW = vw * frames.size
+                val img = java.awt.image.BufferedImage(stripW, vh, java.awt.image.BufferedImage.TYPE_INT_ARGB)
+                for ((fi, buf) in frames.withIndex()) {
+                    for (py in 0 until vh) {
+                        val v = py.toFloat() / vh.toFloat()
+                        for (px in 0 until vw) {
+                            val wpR = (16f + 20f * v).toInt()
+                            val wpG = (20f + 18f * v).toInt()
+                            val wpB = (34f + 24f * (1f - v)).toInt()
+                            val idx = (py * vw + px) * 4
+                            val fgR = buf[idx].toInt() and 0xFF
+                            val fgG = buf[idx + 1].toInt() and 0xFF
+                            val fgB = buf[idx + 2].toInt() and 0xFF
+                            val fgA = (buf[idx + 3].toInt() and 0xFF) / 255f
+                            val outR = (wpR * (1f - fgA) + fgR).toInt().coerceIn(0, 255)
+                            val outG = (wpG * (1f - fgA) + fgG).toInt().coerceIn(0, 255)
+                            val outB = (wpB * (1f - fgA) + fgB).toInt().coerceIn(0, 255)
+                            img.setRGB(fi * vw + px, py, (0xFF shl 24) or (outR shl 16) or (outG shl 8) or outB)
+                        }
+                    }
+                }
+                javax.imageio.ImageIO.write(img, "png", java.io.File(artifactDir, "verified_frost_and_crisp_smoky_fire_strip.png"))
+            }
+        } finally {
+            host.dispose()
+            session.close()
+        }
+    }
+
+    @Test
+    fun vulkanDeepRedFireLowIntensityAndIguanodonBorderGlowDistanceWorkEndToEnd() {
+        // 1. Per-mode BorderGlowDistance, BorderGlowBrightness, IconEffectBrightness persistence & seeding
+        var st = LauncherSettings()
+            .withBorderGlowMode(BorderGlowMode.VolcanicFire)
+            .withGlowIntensity(0.85f)
+            .withBorderGlowDistance(0.90f)
+            .withBorderGlowBrightness(0.95f)
+            .withBorderGlowMode(BorderGlowMode.SubtleGlass)
+        assertEquals(0.45f, st.glowIntensity, 0.001f)
+        assertEquals(0.50f, st.borderGlowDistance, 0.001f)
+        assertEquals(0.50f, st.borderGlowBrightness, 0.001f)
+        st = st.withBorderGlowDistance(0.25f)
+            .withBorderGlowBrightness(0.20f)
+            .withBorderGlowMode(BorderGlowMode.VolcanicFire)
+        assertEquals(0.85f, st.glowIntensity, 0.001f)
+        assertEquals(0.90f, st.borderGlowDistance, 0.001f)
+        assertEquals(0.95f, st.borderGlowBrightness, 0.001f)
+
+        var ist = LauncherSettings()
+            .withIconEffect(IconEffectPreset.VolcanicFire)
+            .withIconEffectBrightness(0.15f)
+            .withIconEffect(IconEffectPreset.FrostCrystal)
+        assertEquals(0.50f, ist.iconEffectBrightness, 0.001f)
+        ist = ist.withIconEffect(IconEffectPreset.VolcanicFire)
+        assertEquals(0.15f, ist.iconEffectBrightness, 0.001f)
+
+        val seeded = LauncherSettings(
+            borderGlowMode = BorderGlowMode.GentleSmoke,
+            glowIntensity = 0.70f,
+            borderGlowDistance = 0.80f,
+            borderGlowBrightness = 0.65f,
+            iconEffect = IconEffectPreset.VolcanicFire,
+            iconEffectBrightness = 0.85f,
+        ).seedPerModeShaderConfigs()
+        assertEquals(0.80f, seeded.borderGlowDistances[BorderGlowMode.GentleSmoke] ?: 0f, 0.001f)
+        assertEquals(0.65f, seeded.borderGlowBrightnesses[BorderGlowMode.GentleSmoke] ?: 0f, 0.001f)
+        assertEquals(0.85f, seeded.iconEffectBrightnesses[IconEffectPreset.VolcanicFire] ?: 0f, 0.001f)
+
+        if (!IguanodonNativeBridge.isNativeLoaded) return
+
+        // 2. Vulkan GPU verification across 3 panels (10% min distance, 50% midpoint distance, 100% max candle-tapered distance):
+        //    - Row 1 (y=118): 3 VolcanicFire icons at Brightness = 10% (Embers), 50% (Flame Tongue), 100% (Bonfire) [Intensity=90%]
+        //    - Row 2 (y=248): 2 VolcanicFire icons comparing Intensity = 15% (transparent) vs 95% (opaque) [Brightness=50%]
+        //    - Row 3 (y=350): IguanodonDefault theme controls (GlassActionPill + SettingSliderRow)
+        val vw = 440
+        val vh = 560
+        val iconBytes = ByteArray(64 * 64 * 4).also { arr ->
+            for (i in 0 until 64 * 64) {
+                arr[i * 4] = 28
+                arr[i * 4 + 1] = 36
+                arr[i * 4 + 2] = 52
+                arr[i * 4 + 3] = 255.toByte()
+            }
+        }
+        val session = IguanodonSession(vw.toFloat(), vh.toFloat())
+        session.setTransparentBackdrop(true)
+        val host = IguanodonCompositionHost(session)
+        try {
+            var ctrlDist by mutableStateOf(0.50f)
+            var ctrlGlow by mutableStateOf(0.75f)
+            var ctrlBright by mutableStateOf(0.50f)
+
+            host.setContent {
+                MaterialExpressiveTheme(
+                    themeId = iguanodon.compose.IguanodonThemeId.IguanodonDefault,
+                    darkTheme = true,
+                ) {
+                    androidx.compose.runtime.CompositionLocalProvider(
+                        dev.hadrosaur.iguanodonlauncher.ui.LocalLauncherBorderGlowDistance provides ctrlDist,
+                        dev.hadrosaur.iguanodonlauncher.ui.LocalLauncherBorderGlowIntensity provides ctrlGlow,
+                        dev.hadrosaur.iguanodonlauncher.ui.LocalLauncherBorderGlowBrightness provides ctrlBright,
+                    ) {
+                        Box(modifier = Modifier.size(vw.dp, vh.dp)) {
+                            // Row 1: Brightness sweep — 10% (Embers), 50% (Flame Tongue), 100% (Bonfire) at y = 118
+                            val brightnessRow = listOf(0.10f to 48f, 0.50f to 188f, 1.00f to 328f)
+                            for ((idx, pair) in brightnessRow.withIndex()) {
+                                val (br, ox) = pair
+                                Box(
+                                    modifier = Modifier
+                                        .size(64.dp)
+                                        .graphicsTransform(offsetXDp = ox, offsetYDp = 118f),
+                                ) {
+                                    RgbaImage(
+                                        width = 64,
+                                        height = 64,
+                                        rgbaBytes = iconBytes,
+                                        contentKey = "fire_br_$idx",
+                                        cornerRadius = 18.dp,
+                                        shapeExponentP = 3.8f,
+                                        sheenIntensity = 0.14f,
+                                        borderEffectCode = IconEffectPreset.VolcanicFire.borderEffectCode,
+                                        glowIntensity = 0.90f,
+                                        effectDistance = ctrlDist,
+                                        effectBrightness = br,
+                                        modifier = Modifier.size(64.dp),
+                                    )
+                                }
+                            }
+
+                            // Row 2: Intensity (= transparency) comparison — 15% vs 95% at Brightness=50%, y = 252
+                            val intensityRow = listOf(0.15f to 118f, 0.95f to 258f)
+                            for ((idx, pair) in intensityRow.withIndex()) {
+                                val (inten, ox) = pair
+                                Box(
+                                    modifier = Modifier
+                                        .size(64.dp)
+                                        .graphicsTransform(offsetXDp = ox, offsetYDp = 252f),
+                                ) {
+                                    RgbaImage(
+                                        width = 64,
+                                        height = 64,
+                                        rgbaBytes = iconBytes,
+                                        contentKey = "fire_int_$idx",
+                                        cornerRadius = 18.dp,
+                                        shapeExponentP = 3.8f,
+                                        sheenIntensity = 0.14f,
+                                        borderEffectCode = IconEffectPreset.VolcanicFire.borderEffectCode,
+                                        glowIntensity = inten,
+                                        effectDistance = ctrlDist,
+                                        effectBrightness = 0.50f,
+                                        modifier = Modifier.size(64.dp),
+                                    )
+                                }
+                            }
+
+                            // Row 3: IguanodonDefault controls starting at y = 356
+                            Column(
+                                modifier = Modifier
+                                    .size(380.dp, 185.dp)
+                                    .graphicsTransform(offsetXDp = 30f, offsetYDp = 356f),
+                                verticalArrangement = iguanodon.compose.Arrangement.spacedBy(16.dp),
+                            ) {
+                                Row(
+                                    modifier = Modifier.size(380.dp, 46.dp),
+                                    horizontalArrangement = iguanodon.compose.Arrangement.spacedBy(14.dp),
+                                    verticalAlignment = iguanodon.compose.Alignment.CenterVertically,
+                                ) {
+                                    dev.hadrosaur.iguanodonlauncher.ui.GlassActionPill(
+                                        label = "Iguanodon",
+                                        selected = true,
+                                        onClick = {},
+                                    )
+                                    dev.hadrosaur.iguanodonlauncher.ui.GlassActionPill(
+                                        label = "Active",
+                                        selected = true,
+                                        onClick = {},
+                                    )
+                                    dev.hadrosaur.iguanodonlauncher.ui.GlassActionPill(
+                                        label = "Idle",
+                                        selected = false,
+                                        onClick = {},
+                                    )
+                                }
+                                dev.hadrosaur.iguanodonlauncher.ui.SettingSliderRow(
+                                    title = "Border Glow Distance",
+                                    valueText = "${(ctrlDist * 100).toInt()}%",
+                                    value = ctrlDist,
+                                    minValue = 0.10f,
+                                    maxValue = 1.00f,
+                                    step = 0.05f,
+                                    onValueChange = {},
+                                )
+                            }
+                        }
+                    }
+                }
+            }
+
+            fun render(dt: Float): ByteArray {
+                host.doFrame(16_000_000L)
+                val out = ByteArray(vw * vh * 4)
+                session.renderFrame(dt, out)
+                return out
+            }
+
+            ctrlDist = 0.10f
+            ctrlBright = 0.25f
+            val minDistFrame = render(0.85f)
+            ctrlDist = 0.50f
+            ctrlBright = 0.50f
+            val midDistFrame = render(0.0f)
+            ctrlDist = 1.00f
+            ctrlBright = 0.90f
+            val highDistFrame = render(0.0f)
+
+            // A) Verify Brightness sweep on Row 1 of highDistFrame (py = 96..115, above icon top y=118):
+            //    Embers (x=64..96) < Flame Tongue (x=204..236) < Bonfire (x=344..376) in unpremultiplied luminance & green/blue highlight peaks
+            data class FlameStats(val avgLuma: Double, val peakG: Double, val peakB: Double, val avgAlpha: Double)
+            fun measureBand(buf: ByteArray, xStart: Int, xEnd: Int, yStart: Int, yEnd: Int): FlameStats {
+                var sumLuma = 0.0
+                var maxG = 0.0
+                var maxB = 0.0
+                var sumAlpha = 0.0
+                var total = 0
+                var count = 0
+                for (py in yStart..yEnd) {
+                    for (px in xStart..xEnd) {
+                        val idx = (py * vw + px) * 4
+                        val a = (buf[idx + 3].toInt() and 0xFF) / 255.0
+                        sumAlpha += a
+                        total++
+                        if (a > 0.05) {
+                            val ur = ((buf[idx].toInt() and 0xFF) / 255.0 / a).coerceIn(0.0, 1.0)
+                            val ug = ((buf[idx + 1].toInt() and 0xFF) / 255.0 / a).coerceIn(0.0, 1.0)
+                            val ub = ((buf[idx + 2].toInt() and 0xFF) / 255.0 / a).coerceIn(0.0, 1.0)
+                            sumLuma += 0.299 * ur + 0.587 * ug + 0.114 * ub
+                            if (ug > maxG) maxG = ug
+                            if (ub > maxB) maxB = ub
+                            count++
+                        }
+                    }
+                }
+                assertTrue("Expected active flame pixels in x=$xStart..$xEnd, y=$yStart..$yEnd (got $count)", count > 25)
+                return FlameStats(sumLuma / count, maxG, maxB, sumAlpha / total)
+            }
+
+            val emberStats = measureBand(highDistFrame, 62, 98, 96, 115)
+            val tongueStats = measureBand(highDistFrame, 202, 238, 96, 115)
+            val bonfireStats = measureBand(highDistFrame, 342, 378, 96, 115)
+            assertTrue("Embers (10%) must retain dynamic range with warm orange/gold highlights (peakG=${emberStats.peakG})", emberStats.peakG > 0.35)
+            assertTrue("Midpoint Flame Tongue (50%) must be brighter than Embers (${tongueStats.avgLuma} vs ${emberStats.avgLuma})", tongueStats.avgLuma > emberStats.avgLuma * 1.18)
+            assertTrue("Max Bonfire (100%) must be brighter with yellow/white-hot peaks than Midpoint (${bonfireStats.avgLuma} vs ${tongueStats.avgLuma}, peakB=${bonfireStats.peakB})", bonfireStats.avgLuma > tongueStats.avgLuma * 1.15 && bonfireStats.peakB > tongueStats.peakB)
+
+            // B) Verify Intensity (= mostly transparency) on Row 2 of highDistFrame (y=252 -> py=232..249)
+            val sheerStats = measureBand(highDistFrame, 134, 166, 232, 249)
+            val denseStats = measureBand(highDistFrame, 274, 306, 232, 249)
+            assertTrue("15% intensity must be primarily more transparent than 95% (${sheerStats.avgAlpha} vs ${denseStats.avgAlpha})", sheerStats.avgAlpha < denseStats.avgAlpha * 0.35)
+            assertTrue("Intensity slider must preserve RGB brightness (${sheerStats.avgLuma} vs ${denseStats.avgLuma})", sheerStats.avgLuma > denseStats.avgLuma * 0.78)
+
+            // C) Verify narrow candle taper & minimal horizontal side protrusion at 100% distance, and barely-visible flame at 10% min distance
+            var minDistFlameAlpha = 0L
+            var highDistFlameAlpha = 0L
+            for (py in 65..116) {
+                for (px in 196..244) {
+                    minDistFlameAlpha += minDistFrame[(py * vw + px) * 4 + 3].toInt() and 0xFF
+                    highDistFlameAlpha += highDistFrame[(py * vw + px) * 4 + 3].toInt() and 0xFF
+                }
+            }
+            assertTrue("Minimum distance (10%) must be barely visible compared to 100% ($minDistFlameAlpha vs $highDistFlameAlpha)", highDistFlameAlpha > minDistFlameAlpha * 12)
+
+            // Horizontal side check on highDistFrame middle icon (x=188..252, y=118..182 -> 6px outside right side px=258, py=145..160)
+            var sideLeak = 0
+            for (py in 145..160) {
+                val a = highDistFrame[(py * vw + 258) * 4 + 3].toInt() and 0xFF
+                if (a >= 8) sideLeak++
+            }
+            assertEquals("Flames must not bulge horizontally off the sides", 0, sideLeak)
+
+            // D) Verify IguanodonDefault controls (pill top y = 357 -> exterior py = 340..356; measure premultiplied R to exclude black drop shadow)
+            fun controlFlameEnergy(buf: ByteArray): Long {
+                var totalRed = 0L
+                for (py in 340..356) {
+                    for (px in 30..230) {
+                        totalRed += buf[(py * vw + px) * 4].toInt() and 0xFF
+                    }
+                }
+                return totalRed
+            }
+            val eLow = controlFlameEnergy(minDistFrame)
+            val eMid = controlFlameEnergy(midDistFrame)
+            val eHigh = controlFlameEnergy(highDistFrame)
+            assertTrue("50% Border Glow Distance must strongly exceed barely-visible 10% on Iguanodon controls ($eMid vs $eLow)", eMid > eLow * 4)
+            assertTrue("100% Border Glow Distance must exceed 50% on Iguanodon controls ($eHigh vs $eMid)", eHigh > (eMid * 13) / 10)
+
+            val artifactDir = optionalTestArtifactDir()
+            if (artifactDir != null) {
+                val frames = listOf(minDistFrame, midDistFrame, highDistFrame)
+                val stripW = vw * frames.size
+                val img = java.awt.image.BufferedImage(stripW, vh, java.awt.image.BufferedImage.TYPE_INT_ARGB)
+                for ((fi, buf) in frames.withIndex()) {
+                    for (py in 0 until vh) {
+                        val v = py.toFloat() / vh.toFloat()
+                        for (px in 0 until vw) {
+                            val wpR = (10f + 10f * v).toInt()
+                            val wpG = (11f + 10f * v).toInt()
+                            val wpB = (18f + 14f * (1f - v)).toInt()
+                            val idx = (py * vw + px) * 4
+                            val fgR = buf[idx].toInt() and 0xFF
+                            val fgG = buf[idx + 1].toInt() and 0xFF
+                            val fgB = buf[idx + 2].toInt() and 0xFF
+                            val fgA = (buf[idx + 3].toInt() and 0xFF) / 255f
+                            val outR = (wpR * (1f - fgA) + fgR).toInt().coerceIn(0, 255)
+                            val outG = (wpG * (1f - fgA) + fgG).toInt().coerceIn(0, 255)
+                            val outB = (wpB * (1f - fgA) + fgB).toInt().coerceIn(0, 255)
+                            img.setRGB(fi * vw + px, py, (0xFF shl 24) or (outR shl 16) or (outG shl 8) or outB)
+                        }
+                    }
+                }
+                javax.imageio.ImageIO.write(img, "png", java.io.File(artifactDir, "verified_tapered_fire_brightness_and_controls.png"))
+            }
         } finally {
             host.dispose()
             session.close()

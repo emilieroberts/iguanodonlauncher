@@ -52,7 +52,7 @@ Set `ANDROID_HOME` (or create `local.properties` with `sdk.dir=/path/to/Android/
 ./gradlew testDebugUnitTest assembleDebug assembleRelease
 
 # Build & deploy Debug APK directly to a connected Android device over ADB
-./scripts/deploy_pixel11.sh
+./scripts/deploy_android.sh
 ```
 
 ---

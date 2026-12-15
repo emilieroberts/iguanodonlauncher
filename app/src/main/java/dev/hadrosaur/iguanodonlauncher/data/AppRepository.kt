@@ -41,6 +41,13 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
+import java.util.concurrent.ConcurrentHashMap
+
+data class IconWarmTarget(
+    val packageName: String,
+    val activityName: String,
+    val label: String,
+)
 
 /**
  * Discovers all launchable Android apps across personal & work profiles via [LauncherApps],
@@ -56,6 +63,11 @@ class AppRepository(
     private val userManager = context.getSystemService(Context.USER_SERVICE) as UserManager
     private val pm: PackageManager = context.packageManager
 
+    @Volatile
+    var activeIconPackPackage: String? = null
+
+    private val inFlightIconKeys = ConcurrentHashMap.newKeySet<String>()
+
     private val _apps = MutableStateFlow<List<AppEntry>>(emptyList())
     val apps: StateFlow<List<AppEntry>> = _apps.asStateFlow()
 
@@ -63,9 +75,18 @@ class AppRepository(
     val iconGeneration: StateFlow<Int> = _iconGeneration.asStateFlow()
 
     private val callback = object : LauncherApps.Callback() {
-        override fun onPackageRemoved(packageName: String?, user: UserHandle?) = reloadAppsAsync()
+        override fun onPackageRemoved(packageName: String?, user: UserHandle?) {
+            if (!packageName.isNullOrBlank()) iconEngine.evictPackage(packageName)
+            reloadAppsAsync()
+        }
+
         override fun onPackageAdded(packageName: String?, user: UserHandle?) = reloadAppsAsync()
-        override fun onPackageChanged(packageName: String?, user: UserHandle?) = reloadAppsAsync()
+
+        override fun onPackageChanged(packageName: String?, user: UserHandle?) {
+            if (!packageName.isNullOrBlank()) iconEngine.evictPackage(packageName)
+            reloadAppsAsync()
+        }
+
         override fun onPackagesAvailable(
             packageNames: Array<out String>?,
             user: UserHandle?,
@@ -96,41 +117,154 @@ class AppRepository(
         }
     }
 
-    fun reloadAppsAsync(iconPackPackage: String? = null) {
+    private suspend fun bumpIconGenerationOnMain() {
+        kotlinx.coroutines.withContext(Dispatchers.Main) {
+            _iconGeneration.value = _iconGeneration.value + 1
+        }
+    }
+
+    /**
+     * Synchronously rasterizes [targets] into `memoryCache` + `diskCacheDir` (intended to be called on `Dispatchers.IO`).
+     * Returns the count of targets that were newly loaded into `memoryCache`.
+     */
+    fun prewarmIconTargetsBlocking(
+        targets: List<IconWarmTarget>,
+        iconPackPackage: String? = activeIconPackPackage,
+    ): Int {
+        if (targets.isEmpty()) return 0
+        iconEngine.setActiveIconPack(iconPackPackage)
+        var newlyLoaded = 0
+        for (t in targets) {
+            if (t.packageName.isBlank()) continue
+            val alreadyCached = iconEngine.hasMemoryCachedIcon(t.packageName, t.activityName, iconPackPackage)
+            iconEngine.loadOrRasterizeIcon(
+                packageName = t.packageName,
+                activityName = t.activityName,
+                label = t.label,
+                iconPackPackage = iconPackPackage,
+            )
+            if (!alreadyCached) newlyLoaded++
+        }
+        return newlyLoaded
+    }
+
+    /**
+     * Pre-warms workspace icons (Home Screen, Dock, and Folder previews) ahead of the full alphabetical
+     * App Drawer scan, bumping [iconGeneration] as soon as the visible [priorityCount] slice finishes.
+     */
+    fun prewarmIconTargetsAsync(
+        targets: List<IconWarmTarget>,
+        priorityCount: Int = targets.size,
+        iconPackPackage: String? = activeIconPackPackage,
+    ) {
+        if (targets.isEmpty()) return
+        scope.launch(Dispatchers.IO) {
+            val split = priorityCount.coerceIn(0, targets.size)
+            val prioritySlice = targets.subList(0, split)
+            val restSlice = targets.subList(split, targets.size)
+            if (prewarmIconTargetsBlocking(prioritySlice, iconPackPackage) > 0) {
+                bumpIconGenerationOnMain()
+            }
+            if (prewarmIconTargetsBlocking(restSlice, iconPackPackage) > 0) {
+                bumpIconGenerationOnMain()
+            }
+        }
+    }
+
+    /**
+     * Enqueues a deduplicated background rasterization for a single cache-missed icon (such as a restored
+     * shortcut with a legacy activity name or a widget-only package) and bumps [iconGeneration] when ready.
+     */
+    fun requestIconLoadAsync(
+        packageName: String,
+        activityName: String,
+        label: String,
+        iconPackPackage: String? = activeIconPackPackage,
+    ) {
+        if (packageName.isBlank()) return
+        if (iconEngine.hasMemoryCachedIcon(packageName, activityName, iconPackPackage)) return
+        val cacheKey = IconPackAndRasterEngine.buildCacheKey(packageName, activityName, iconPackPackage)
+        if (!inFlightIconKeys.add(cacheKey)) return
+        scope.launch(Dispatchers.IO) {
+            try {
+                iconEngine.loadOrRasterizeIcon(
+                    packageName = packageName,
+                    activityName = activityName,
+                    label = label,
+                    iconPackPackage = iconPackPackage,
+                )
+                bumpIconGenerationOnMain()
+            } finally {
+                inFlightIconKeys.remove(cacheKey)
+            }
+        }
+    }
+
+    fun reloadAppsAsync(iconPackPackage: String? = activeIconPackPackage) {
         scope.launch(Dispatchers.IO) {
             val loaded = queryAllLaunchableApps()
             kotlinx.coroutines.withContext(Dispatchers.Main) {
                 _apps.value = loaded
             }
-            // Pre-warm RGBA8888 icon cache in the background so Vulkan atlas frames never stall
+            // Pre-warm RGBA8888 icon cache in the background so Vulkan atlas frames never stall,
+            // publishing progressive generation bumps so icons appear immediately on large libraries.
+            var newlyLoadedSinceBump = 0
             for (app in loaded) {
+                val alreadyCached = iconEngine.hasMemoryCachedIcon(
+                    packageName = app.packageName,
+                    activityName = app.activityName,
+                    iconPackPackage = iconPackPackage,
+                )
                 iconEngine.loadOrRasterizeIcon(
                     packageName = app.packageName,
                     activityName = app.activityName,
                     label = app.label,
                     iconPackPackage = iconPackPackage,
                 )
+                if (!alreadyCached) {
+                    newlyLoadedSinceBump++
+                    if (newlyLoadedSinceBump >= 24) {
+                        newlyLoadedSinceBump = 0
+                        bumpIconGenerationOnMain()
+                    }
+                }
             }
-            kotlinx.coroutines.withContext(Dispatchers.Main) {
-                _iconGeneration.value = _iconGeneration.value + 1
-            }
+            bumpIconGenerationOnMain()
         }
     }
 
-    fun refreshIconsForPack(iconPackPackage: String?) {
+    fun refreshIconsForPack(
+        iconPackPackage: String?,
+        priorityTargets: List<IconWarmTarget> = emptyList(),
+    ) {
+        activeIconPackPackage = iconPackPackage
         scope.launch(Dispatchers.IO) {
             iconEngine.setActiveIconPack(iconPackPackage)
+            if (prewarmIconTargetsBlocking(priorityTargets, iconPackPackage) > 0) {
+                bumpIconGenerationOnMain()
+            }
+            var newlyLoadedSinceBump = 0
             for (app in _apps.value) {
+                val alreadyCached = iconEngine.hasMemoryCachedIcon(
+                    packageName = app.packageName,
+                    activityName = app.activityName,
+                    iconPackPackage = iconPackPackage,
+                )
                 iconEngine.loadOrRasterizeIcon(
                     packageName = app.packageName,
                     activityName = app.activityName,
                     label = app.label,
                     iconPackPackage = iconPackPackage,
                 )
+                if (!alreadyCached) {
+                    newlyLoadedSinceBump++
+                    if (newlyLoadedSinceBump >= 24) {
+                        newlyLoadedSinceBump = 0
+                        bumpIconGenerationOnMain()
+                    }
+                }
             }
-            kotlinx.coroutines.withContext(Dispatchers.Main) {
-                _iconGeneration.value = _iconGeneration.value + 1
-            }
+            bumpIconGenerationOnMain()
         }
     }
 

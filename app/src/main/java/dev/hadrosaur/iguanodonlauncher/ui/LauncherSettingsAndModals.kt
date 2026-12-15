@@ -18,6 +18,7 @@
 package dev.hadrosaur.iguanodonlauncher.ui
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -1468,6 +1469,11 @@ fun LauncherSettingsStudioOverlay(
     val selectedTab = tabs[activeTabIdx.coerceIn(0, tabs.size - 1)]
     var showJellyColorPicker by remember { mutableStateOf(false) }
 
+    CompositionLocalProvider(
+        LocalLauncherBorderGlowDistance provides settings.borderGlowDistance,
+        LocalLauncherBorderGlowIntensity provides settings.glowIntensity,
+        LocalLauncherBorderGlowBrightness provides settings.borderGlowBrightness,
+    ) {
     Box(
         modifier = Modifier
             .size(viewportW, viewportH)
@@ -1743,6 +1749,24 @@ fun LauncherSettingsStudioOverlay(
                             step = 0.05f,
                             onValueChange = { v -> controller.updateSettings { it.withGlowIntensity(v) } },
                         )
+                        SettingSliderRow(
+                            title = "Border Glow Distance",
+                            valueText = "${(settings.borderGlowDistance * 100).roundToInt()}%",
+                            value = settings.borderGlowDistance,
+                            minValue = 0.10f,
+                            maxValue = 1.00f,
+                            step = 0.05f,
+                            onValueChange = { v -> controller.updateSettings { it.withBorderGlowDistance(v) } },
+                        )
+                        SettingSliderRow(
+                            title = "Border Glow Brightness",
+                            valueText = "${(settings.borderGlowBrightness * 100).roundToInt()}%",
+                            value = settings.borderGlowBrightness,
+                            minValue = 0.10f,
+                            maxValue = 1.00f,
+                            step = 0.05f,
+                            onValueChange = { v -> controller.updateSettings { it.withBorderGlowBrightness(v) } },
+                        )
 
                         Text("Iguanodon Theme Family & Polarity", fontSize = 13.sp, fontWeight = FontWeight.Bold, color = scheme.primary)
                         HorizontalOptionPills(
@@ -1781,6 +1805,24 @@ fun LauncherSettingsStudioOverlay(
                             maxValue = 1.00f,
                             step = 0.05f,
                             onValueChange = { v -> controller.updateSettings { it.withIconEffectIntensity(v) } },
+                        )
+                        SettingSliderRow(
+                            title = "Icon Shader Distance",
+                            valueText = "${(settings.iconEffectDistance * 100).roundToInt()}%",
+                            value = settings.iconEffectDistance,
+                            minValue = 0.10f,
+                            maxValue = 1.00f,
+                            step = 0.05f,
+                            onValueChange = { v -> controller.updateSettings { it.withIconEffectDistance(v) } },
+                        )
+                        SettingSliderRow(
+                            title = "Icon Shader Brightness",
+                            valueText = "${(settings.iconEffectBrightness * 100).roundToInt()}%",
+                            value = settings.iconEffectBrightness,
+                            minValue = 0.10f,
+                            maxValue = 1.00f,
+                            step = 0.05f,
+                            onValueChange = { v -> controller.updateSettings { it.withIconEffectBrightness(v) } },
                         )
 
                         Text("Installed Icon Packs", fontSize = 13.sp, fontWeight = FontWeight.Bold, color = scheme.primary)
@@ -2147,5 +2189,6 @@ fun LauncherSettingsStudioOverlay(
                 }
             }
         }
+    }
     }
 }

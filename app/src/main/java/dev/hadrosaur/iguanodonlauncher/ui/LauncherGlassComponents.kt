@@ -18,6 +18,7 @@
 package dev.hadrosaur.iguanodonlauncher.ui
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.compositionLocalOf
 import dev.hadrosaur.iguanodonlauncher.model.AppCategory
 import dev.hadrosaur.iguanodonlauncher.model.AppEntry
 import dev.hadrosaur.iguanodonlauncher.model.BorderGlowMode
@@ -33,6 +34,7 @@ import iguanodon.compose.Column
 import iguanodon.compose.Dp
 import iguanodon.compose.FontWeight
 import iguanodon.compose.IguanodonThemeId
+import iguanodon.compose.LocalIguanodonThemeId
 import iguanodon.compose.MaterialTheme
 import iguanodon.compose.Modifier
 import iguanodon.compose.RgbaImage
@@ -43,6 +45,7 @@ import iguanodon.compose.Text
 import iguanodon.compose.TextAlign
 import iguanodon.compose.background
 import iguanodon.compose.border
+import iguanodon.compose.borderEffectDistance
 import iguanodon.compose.clickable
 import iguanodon.compose.clip
 import iguanodon.compose.colorCyclingGlowbar
@@ -69,6 +72,10 @@ import iguanodon.compose.weight
 import iguanodon.compose.width
 import iguanodon.compose.widthIn
 import kotlin.math.roundToInt
+
+val LocalLauncherBorderGlowDistance = compositionLocalOf { 0.50f }
+val LocalLauncherBorderGlowIntensity = compositionLocalOf { 0.45f }
+val LocalLauncherBorderGlowBrightness = compositionLocalOf { 0.50f }
 
 fun resolveIguanodonThemeId(name: String): IguanodonThemeId =
     IguanodonThemeId.entries.firstOrNull { it.name.equals(name, ignoreCase = true) }
@@ -109,6 +116,11 @@ fun Modifier.luminousGlassSurface(
     val targetAlpha = (alphaOverride ?: settings.surfaceGlassAlpha).coerceIn(0.05f, 0.96f)
     val luma = settings.luminosityIntensity.coerceIn(0f, 1f)
     val glow = settings.glowIntensity.coerceIn(0.10f, 1.0f)
+    val dist = settings.borderGlowDistance.coerceIn(0.10f, 1.0f)
+    val bright = settings.borderGlowBrightness.coerceIn(0.10f, 1.0f)
+    val distT = ((dist - 0.10f) / 0.90f).coerceIn(0f, 1f)
+    val distScale = 0.025f + 0.895f * distT
+    val isIguanodonAccent = LocalIguanodonThemeId.current == IguanodonThemeId.IguanodonDefault && highlightAccent
     val isShaderBorder = settings.borderGlowMode == BorderGlowMode.ColorGlowbar ||
         settings.borderGlowMode == BorderGlowMode.GentleSmoke ||
         settings.borderGlowMode == BorderGlowMode.VolcanicFire
@@ -118,7 +130,7 @@ fun Modifier.luminousGlassSurface(
     } else {
         MaterialTheme.colorScheme.outline.copy(alpha = (0.14f + 0.40f * luma * glow).coerceIn(0.08f, 0.76f))
     }
-    val rimColor = if (isShaderBorder) baseRimColor.copy(alpha = glow) else baseRimColor
+    val rimColor = if (isShaderBorder || isIguanodonAccent) baseRimColor.copy(alpha = glow) else baseRimColor
     val rimWidthDp = (0.85f + 0.75f * luma * (0.45f + 0.55f * glow)).dp
 
     var mod = this
@@ -127,10 +139,10 @@ fun Modifier.luminousGlassSurface(
 
     mod = when (settings.borderGlowMode) {
         BorderGlowMode.None -> {
-            if (luma > 0.25f) mod.frostedGlass(blurRadius = 18f + 14f * luma) else mod
+            if (luma > 0.25f) mod.frostedGlass(blurRadius = (18f + 14f * luma) * (0.70f + 0.60f * dist)) else mod
         }
         BorderGlowMode.SubtleGlass -> {
-            val glowScale = 0.35f + 0.65f * glow
+            val glowScale = (0.35f + 0.65f * glow) * (0.65f + 0.60f * dist) * (0.68f + 0.64f * bright)
             if (luma >= 0.65f && glow >= 0.55f) {
                 mod.reflectiveGlass(fresnelPower = 2.0f, sheenIntensity = (0.32f + 0.44f * luma) * glowScale)
             } else {
@@ -141,24 +153,33 @@ fun Modifier.luminousGlassSurface(
             }
         }
         BorderGlowMode.ColorGlowbar -> {
-            mod.colorCyclingGlowbar(cycleSpeedHz = 0.055f, bloomRadiusPx = (5f + 9f * luma) * (0.55f + 0.45f * glow))
+            mod.colorCyclingGlowbar(
+                cycleSpeedHz = 0.055f,
+                bloomRadiusPx = (5f + 9f * luma) * (0.55f + 0.45f * glow) * distScale,
+                distance = dist,
+                brightness = bright,
+            )
         }
         BorderGlowMode.GentleSmoke -> {
             mod.gentleSmokeBorder(
                 borderWidthDp = 0.9f + 0.8f * glow,
-                plumeReachPx = (36f + 46f * luma) * (0.65f + 0.35f * glow),
+                plumeReachPx = (36f + 46f * luma) * (0.65f + 0.35f * glow) * distScale,
                 driftSpeed = 0.26f,
+                distance = dist,
+                brightness = bright,
             )
         }
         BorderGlowMode.VolcanicFire -> {
             mod.fireBorder(
-                borderWidthDp = 0.85f + 0.75f * glow,
-                coronaReachPx = (26f + 34f * luma) * (0.65f + 0.35f * glow),
+                borderWidthDp = 0.90f + 0.80f * glow,
+                coronaReachPx = (34f + 42f * luma) * (0.65f + 0.35f * glow) * distScale,
                 intensity = glow,
+                distance = dist,
+                brightness = bright,
             )
         }
     }
-    return mod
+    return mod.borderEffectDistance(dist, bright)
 }
 
 /** Small round badge with a briefcase glyph, marking apps that live in the Work profile. */
@@ -247,6 +268,8 @@ fun VulkanAppIconCell(
                 sheenIntensity = sheen,
                 borderEffectCode = effectCode,
                 glowIntensity = settings.iconEffectIntensity,
+                effectDistance = settings.iconEffectDistance,
+                effectBrightness = settings.iconEffectBrightness,
                 modifier = Modifier.size(effIcon),
             )
             if (controller.resolveApp(packageName, activityName, userSerial)?.isWorkProfile == true) {
@@ -377,7 +400,12 @@ fun VulkanFolderCell(
                     }
                 }
                 .polygonShape(shape.exponentP)
-                .iconBorderEffect(effectCode, glowIntensity = settings.iconEffectIntensity.coerceIn(0.10f, 1.0f))
+                .iconBorderEffect(
+                    effectCode,
+                    glowIntensity = settings.iconEffectIntensity.coerceIn(0.10f, 1.0f),
+                    effectDistance = settings.iconEffectDistance.coerceIn(0.10f, 1.0f),
+                    effectBrightness = settings.iconEffectBrightness.coerceIn(0.10f, 1.0f),
+                )
 
             Box(
                 modifier = plateMod.padding(5.dp),
@@ -388,7 +416,8 @@ fun VulkanFolderCell(
                         val first = previewMembers.firstOrNull()
                         if (first != null) {
                             val app = controller.resolveApp(first.packageName, first.activityName, first.userSerial)
-                            val bmp = controller.getIconBitmap(first.packageName, first.activityName, app?.label ?: "F")
+                            val fallback = first.customLabel ?: app?.label ?: first.packageName.substringAfterLast('.').ifBlank { "F" }
+                            val bmp = controller.getIconBitmap(first.packageName, first.activityName, fallback)
                             RgbaImage(
                                 width = bmp.width,
                                 height = bmp.height,
@@ -414,7 +443,8 @@ fun VulkanFolderCell(
                                         val m = previewMembers.getOrNull(idx)
                                         if (m != null) {
                                             val app = controller.resolveApp(m.packageName, m.activityName, m.userSerial)
-                                            val bmp = controller.getIconBitmap(m.packageName, m.activityName, app?.label ?: "A")
+                                            val fallback = m.customLabel ?: app?.label ?: m.packageName.substringAfterLast('.').ifBlank { "A" }
+                                            val bmp = controller.getIconBitmap(m.packageName, m.activityName, fallback)
                                             RgbaImage(
                                                 width = bmp.width,
                                                 height = bmp.height,
@@ -482,7 +512,15 @@ fun GlassActionPill(
     val scheme = MaterialTheme.colorScheme
     val bg = if (selected) scheme.primary.copy(alpha = 0.88f) else scheme.surfaceVariant.copy(alpha = 0.56f)
     val fg = if (selected) scheme.onPrimary else scheme.onSurface
-    val rim = if (selected) scheme.primary else scheme.outline.copy(alpha = 0.42f)
+    val isIguanodon = LocalIguanodonThemeId.current == IguanodonThemeId.IguanodonDefault
+    val borderDist = LocalLauncherBorderGlowDistance.current
+    val borderGlow = LocalLauncherBorderGlowIntensity.current
+    val borderBright = LocalLauncherBorderGlowBrightness.current
+    val rim = if (selected) {
+        if (isIguanodon) scheme.primary.copy(alpha = borderGlow.coerceIn(0.10f, 1.0f)) else scheme.primary
+    } else {
+        scheme.outline.copy(alpha = 0.42f)
+    }
     Row(
         modifier = modifier
             .height(44.dp)
@@ -491,6 +529,7 @@ fun GlassActionPill(
             .background(bg, RoundedCornerShape(16.dp))
             .border(1.2.dp, rim, RoundedCornerShape(16.dp))
             .subtleReflection()
+            .borderEffectDistance(borderDist, borderBright)
             .clickable(onClick = onClick)
             .padding(horizontal = 12.dp, vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
@@ -626,11 +665,18 @@ fun SettingSliderRow(
                             .subtleReflection(),
                     )
                 }
+                val isIguanodon = LocalIguanodonThemeId.current == IguanodonThemeId.IguanodonDefault
+                val thumbRim = if (isIguanodon) {
+                    scheme.primary.copy(alpha = LocalLauncherBorderGlowIntensity.current.coerceIn(0.10f, 1.0f))
+                } else {
+                    scheme.primary
+                }
                 Box(
                     modifier = Modifier
                         .size(22.dp)
                         .background(Color.White, RoundedCornerShape(11.dp))
-                        .border(2.4.dp, scheme.primary, RoundedCornerShape(11.dp)),
+                        .border(2.4.dp, thumbRim, RoundedCornerShape(11.dp))
+                        .borderEffectDistance(LocalLauncherBorderGlowDistance.current, LocalLauncherBorderGlowBrightness.current),
                 )
                 if (norm < 0.985f) {
                     Box(
